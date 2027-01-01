@@ -33,30 +33,25 @@ export default function App() {
   });
   const [sub, setSub] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  // cinematic launch: full on cold start, short on resume from background
+  // Cinematic splash ONLY on a true cold launch (app killed from recents
+  // and reopened). sessionStorage survives reload/back/resume within the
+  // same app session and clears when the app is killed, so returning via
+  // back or switching back from another app never replays the splash.
   const [splash, setSplash] = useState<{ mode: 'full' | 'short'; key: number } | null>(
-    () => (reducedMotion() ? null : { mode: 'full', key: 0 }));
+    () => {
+      if (reducedMotion()) return null;
+      try {
+        if (sessionStorage.getItem('orbit-launched')) return null;
+        sessionStorage.setItem('orbit-launched', '1');
+      } catch { /* storage unavailable: still show once */ }
+      return { mode: 'full', key: 0 };
+    });
   const [voiceOpen, setVoiceOpen] = useState(false);
-  const hiddenAt = useRef<number | null>(null);
   const splashEnabled = state ? state.prefs.splash && state.prefs.motion && !state.prefs.reducedMotion : true;
 
   useEffect(() => {
     if (!splash) document.getElementById('static-splash')?.remove();
   }, [splash]);
-
-  useEffect(() => {
-    const onVis = () => {
-      if (document.hidden) {
-        hiddenAt.current = Date.now();
-      } else if (hiddenAt.current && Date.now() - hiddenAt.current > 4000
-        && splashEnabled && !reducedMotion()) {
-        setSplash((s) => (s ? s : { mode: 'short', key: Date.now() }));
-      }
-      if (!document.hidden) hiddenAt.current = null;
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [splashEnabled]);
 
   useEffect(() => {
     if (!toastMsg) return;
