@@ -200,6 +200,8 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
           }} />
         <ToggleRow label="Interactive 3D chart" sub="Off shows the minimal 2D chart"
           on={p.chart3d} onChange={(v) => setPref({ chart3d: v })} />
+        <ToggleRow label="Launch animation" sub="Solar system to your dashboard on open"
+          on={p.splash} onChange={(v) => setPref({ splash: v })} />
         <div className="row">
           <span className="grow" style={{ fontSize: 16 }}>Language</span>
           <select value={p.language} onChange={(e) => setPref({ language: e.target.value })}

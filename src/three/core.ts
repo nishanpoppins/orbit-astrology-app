@@ -24,13 +24,13 @@ export function webglAvailable(): boolean {
 /* ---------- time-of-day glass palette (smoothly interpolated) ---------- */
 export interface GlassPalette { deep: THREE.Color; mid: THREE.Color; light: THREE.Color; glow: THREE.Color }
 const KEYFRAMES: { hour: number; deep: string; mid: string; light: string; glow: string }[] = [
-  { hour: 0, deep: '#4E5E6E', mid: '#7E8FA0', light: '#C7D2DB', glow: '#9FB2C2' },   // night smoky
+  { hour: 0, deep: '#7E8FA0', mid: '#A9BCCB', light: '#E6EDF2', glow: '#B9CBD8' },   // night smoky
   { hour: 5.5, deep: '#6E5A52', mid: '#A98A76', light: '#E4CDB4', glow: '#D9B48F' }, // pre-dawn
   { hour: 7.5, deep: '#B94E12', mid: '#E8843C', light: '#F8D9AE', glow: '#F6C177' }, // morning peach/amber
   { hour: 12, deep: '#C45F16', mid: '#F0A04E', light: '#FBE3BC', glow: '#F8C98A' },  // afternoon golden
   { hour: 17.5, deep: '#96431F', mid: '#C96A44', light: '#EFC3A2', glow: '#E8A37C' },// evening terracotta
-  { hour: 20.5, deep: '#55677A', mid: '#8296A8', light: '#CBD6DE', glow: '#A7BAC9' },// dusk smoky
-  { hour: 24, deep: '#4E5E6E', mid: '#7E8FA0', light: '#C7D2DB', glow: '#9FB2C2' },
+  { hour: 20.5, deep: '#8296A8', mid: '#AEC0CE', light: '#E2EAF0', glow: '#BCCEDA' },// dusk smoky
+  { hour: 24, deep: '#7E8FA0', mid: '#A9BCCB', light: '#E6EDF2', glow: '#B9CBD8' },
 ];
 export function paletteAt(date = new Date()): GlassPalette {
   const h = date.getHours() + date.getMinutes() / 60;

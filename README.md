@@ -181,3 +181,19 @@ platform-shaped so a native port can reuse the materials, palettes and
 interaction model. Screen transitions use shared-material continuity
 (matching glass, scale/opacity morph ~450ms) rather than one persistent
 canvas, keeping navigation instant and interruptible.
+
+### Launch splash
+
+Every cold launch plays a ~4s cinematic Three.js journey on ivory:
+tilted glass solar system (all eight planets, Saturn's ring, elliptical
+orbit paths) → CatmullRom camera flight to Earth → procedural-shader
+Earth (muted oceans, sage continents, clouds, atmosphere) rotating to
+the saved birth location with an amber marker and ripple (no marker for
+new users, no GPS) → Earth morphs into the amber dashboard sphere as
+the ribbed panel rises and the dashboard fades in. Tap skips. Resuming
+after backgrounding plays a shortened Earth→home version on the same
+screen; tab switches never replay it. Profile settings include a
+"Launch animation" toggle, reduced-motion disables it, a static ivory
+splash in `index.html` matches the first frame while the scene loads,
+and any WebGL failure fades straight into the app. `?splashFreeze=2.95`
+freezes the timeline for screenshot QA.

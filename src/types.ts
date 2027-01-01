@@ -42,6 +42,7 @@ export interface Preferences {
   plusPlan: 'monthly' | 'annual' | null;
   motion: boolean;       // 3D idle motion + device tilt
   chart3d: boolean;      // interactive 3D chart vs minimal 2D
+  splash: boolean;       // cinematic launch animation
 }
 
 export interface OrbitState {
