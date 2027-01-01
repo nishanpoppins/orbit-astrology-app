@@ -1,0 +1,623 @@
+/**
+ * Orbit Live — continuous conversational voice with Thara (താര).
+ * Tap once, talk naturally: continuous recognition with auto-restart,
+ * interruption (mic amplitude VAD cancels speech), live captions,
+ * hold/mute/end, minimised pill, contextual visual panels.
+ * Speech uses device/browser services (ml-IN/en-IN); a realtime
+ * provider (Gemini Live / OpenAI Realtime over WebRTC with
+ * server-issued short-lived tokens) can replace this pipeline.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { computeChart, moonPhase, transitsAt } from '../services/astro';
+import {
+  GRAHAS, NAKSHATRAS, kollavarsham, nakshatraOf, nextStarBirthday,
+  panchangam, porutham, rashiOf, siderealLon, vimshottari,
+} from '../services/kerala';
+import { detectIntent, type VoiceIntent } from './intent';
+import { fmtTime } from '../screens/Kerala';
+import { personBirth, type ScreenProps } from '../screens/common';
+import type { FluidHandle, LiveState } from '../three/fluid';
+
+interface Turn { who: 'user' | 'orbit'; text: string }
+type Visual = 'rahukalam' | 'dasha' | 'moon' | 'porutham' | 'chart' | null;
+
+export default function LiveScreen({ state, update, toast, go, onClose, minimised, setMinimised }: ScreenProps & {
+  onClose: () => void;
+  minimised: boolean;
+  setMinimised: (v: boolean) => void;
+}) {
+  const lang = state.prefs.language;
+  const ml = lang === 'ml';
+  const L = (m: string, e: string) => (ml ? m : e);
+  const [live, setLive] = useState<LiveState>('connecting');
+  const [captions, setCaptions] = useState(state.prefs.subtitles);
+  const [partial, setPartial] = useState('');
+  const [spoken, setSpoken] = useState('');
+  const [visual, setVisual] = useState<Visual>(null);
+  const [ended, setEnded] = useState(false);
+  const [textMode, setTextMode] = useState(false);
+  const [textInput, setTextInput] = useState('');
+  const [cameraImg, setCameraImg] = useState<string | null>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fluidRef = useRef<FluidHandle | null>(null);
+  const recogRef = useRef<{ stop: () => void } | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const turnsRef = useRef(turns);
+  turnsRef.current = turns;
+  const topicRef = useRef<string | null>(null);
+  const interruptStreak = useRef(0);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const loc = state.prefs.currentPlace ?? {
+    name: state.me.place, latitude: state.me.latitude,
+    longitude: state.me.longitude, timeZone: state.me.timeZone,
+  };
+  const chart = useMemo(
+    () => computeChart(personBirth(state.me), { system: 'sidereal' }), [state.me]);
+  const moon = chart.placements.find((p) => p.planet === 'Moon')!;
+  const janma = nakshatraOf(moon.longitude);
+
+  useEffect(() => {
+    let disposed = false;
+    import('../three/fluid').then(({ createFluidField }) => {
+      if (disposed || !canvasRef.current) return;
+      fluidRef.current = createFluidField(canvasRef.current);
+      fluidRef.current.setDark(state.prefs.dark);
+      fluidRef.current.setState(liveRef.current);
+    }).catch(() => undefined);
+    return () => { disposed = true; fluidRef.current?.dispose(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [minimised]);
+  useEffect(() => { fluidRef.current?.setState(live); }, [live]);
+  useEffect(() => { fluidRef.current?.setDark(state.prefs.dark); }, [state.prefs.dark]);
+
+  const pushTurn = (turn: Turn) => {
+    const next = [...turnsRef.current, turn];
+    turnsRef.current = next;
+    setTurns(next);
+    if (state.prefs.voiceHistory) {
+      localStorage.setItem('orbit-voice-history', JSON.stringify(next.slice(-40)));
+    }
+  };
+
+  const speak = (text: string, after?: () => void) => {
+    setSpoken(text);
+    pushTurn({ who: 'orbit', text });
+    if (!('speechSynthesis' in window)) { setLive('listening'); after?.(); return; }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = ml ? 'ml-IN' : 'en-IN';
+    utter.rate = state.prefs.voiceRate;
+    const voices = window.speechSynthesis.getVoices();
+    const pool = voices.filter((v) => v.lang.toLowerCase().startsWith(ml ? 'ml' : 'en'));
+    const femaleHints = /female|woman|zira|samantha|veena|lekha|priya|ananya/i;
+    const maleHints = /male|man|david|ravi|arjun|hemant/i;
+    utter.voice = pool.find((v) => (state.prefs.voiceGender === 'female'
+      ? femaleHints : maleHints).test(v.name)) ?? pool[0] ?? null;
+    utter.onboundary = () => fluidRef.current?.setAmplitude(0.5 + Math.random() * 0.45);
+    utter.onend = () => {
+      if (liveRef.current === 'speaking') setLive('listening');
+      after?.();
+    };
+    utter.onerror = () => { if (liveRef.current === 'speaking') setLive('listening'); };
+    setLive('speaking');
+    window.speechSynthesis.speak(utter);
+  };
+
+  const answer = (intent: VoiceIntent): { text: string; visual?: Visual; action?: () => void } => {
+    const now = new Date();
+    const pan = panchangam(now, loc.latitude, loc.longitude, loc.timeZone);
+    const dasha = vimshottari(moon.longitude, new Date(`${state.me.date}T12:00:00Z`));
+    const star = ml ? janma.nakshatra.ml : janma.nakshatra.en;
+    const graha = (g: string) => (ml ? GRAHAS[g]?.ml ?? g : g);
+    switch (intent) {
+      case 'greeting':
+        return { text: L(`നമസ്കാരം ${state.me.name}. എന്താണ് അറിയേണ്ടത്?`,
+          `Namaskaram ${state.me.name}. What would you like to know?`) };
+      case 'janmaNakshatra':
+        return { text: L(
+          `നിങ്ങളുടെ നാൾ ${star} ആണ്, ${janma.pada}ാം പാദം. ജന്മരാശി ${rashiOf(moon.longitude).ml}.`,
+          `Your birth star is ${star}, Pada ${janma.pada}. Janma Rashi ${rashiOf(moon.longitude).en}.`) };
+      case 'jathakam':
+        return {
+          visual: 'chart',
+          text: L(
+            `തീർച്ചയായും. നാൾ ${star}, ജന്മരാശി ${rashiOf(moon.longitude).ml}${chart.ascendant != null ? `, ലഗ്നം ${rashiOf(chart.ascendant).ml}` : ''}. ഇപ്പോഴത്തെ ദശയെക്കുറിച്ചാണോ അറിയേണ്ടത്?`,
+            `Of course. Star ${star}, Janma Rashi ${rashiOf(moon.longitude).en}${chart.ascendant != null ? `, Lagna ${rashiOf(chart.ascendant).en}` : ''}. Shall I explain your current dasha?`),
+        };
+      case 'dasha':
+        return {
+          visual: 'dasha',
+          text: L(
+            `ഒന്ന് നോക്കട്ടെ. ഇപ്പോൾ നടക്കുന്നത് ${graha(dasha.current.lord)}ദശയിൽ ${graha(dasha.currentAntar.lord)}ന്റെ അപഹാരമാണ്.`,
+            `You are in ${dasha.current.lord} Mahadasha, ${dasha.currentAntar.lord} Antardasha.`),
+        };
+      case 'shaniDasha':
+        return { text: dasha.current.lord === 'Saturn'
+          ? L('അതെ, ഇപ്പോൾ ശനിദശയാണ് നടക്കുന്നത്.', 'Yes, you are in Shani dasha now.')
+          : L(`അല്ല, ഇപ്പോൾ ${graha(dasha.current.lord)}ദശയാണ്.`, `No — it is ${dasha.current.lord} dasha now.`) };
+      case 'vyazhamattam': {
+        const j = siderealLon('Jupiter', now);
+        return { text: L(
+          `വ്യാഴം ഇപ്പോൾ ${rashiOf(j).ml} രാശിയിലാണ്. നിങ്ങളുടെ ജന്മരാശിയിൽ നിന്ന് കണക്കാക്കിയ ഗോചാരഫലം ജാതകത്തിൽ കാണാം.`,
+          `Jupiter is in ${rashiOf(j).en} now. See your Jathakam for the Gochara reading.`) };
+      }
+      case 'rahukalam':
+        return {
+          visual: 'rahukalam',
+          text: pan.rahukalam ? L(
+            `${loc.name.split(',')[0]}യിലെ ഇന്നത്തെ രാഹുകാലം ${fmtTime(pan.rahukalam[0], loc.timeZone, lang)} മുതൽ ${fmtTime(pan.rahukalam[1], loc.timeZone, lang)} വരെയാണ്.`,
+            `Today's Rahukalam in ${loc.name.split(',')[0]}: ${fmtTime(pan.rahukalam[0], loc.timeZone, lang)} to ${fmtTime(pan.rahukalam[1], loc.timeZone, lang)}.`)
+            : L('ഇന്ന് രാഹുകാലം കണക്കാക്കാനായില്ല.', 'Rahukalam could not be calculated today.'),
+        };
+      case 'starBirthday': {
+        const birthMonth = kollavarsham(new Date(`${state.me.date}T12:00:00+05:30`)).monthIndex;
+        const next = nextStarBirthday(janma.index, birthMonth, now);
+        const when = new Intl.DateTimeFormat(ml ? 'ml-IN' : 'en-IN',
+          { day: 'numeric', month: 'long' }).format(next.date);
+        return { text: L(`നിങ്ങളുടെ നക്ഷത്രപ്പിറന്നാൾ ${when} ആണ്.`,
+          `Your Nakshatra birthday is ${when}.`) };
+      }
+      case 'porutham': {
+        const person = state.people[0];
+        if (!person) return { text: L('പൊരുത്തം നോക്കാൻ ആദ്യം ഒരാളെ ചേർക്കണം.',
+          'Add a person first to check Porutham.') };
+        const theirs = computeChart(personBirth(person), { system: 'sidereal' });
+        const bIdx = nakshatraOf(
+          theirs.placements.find((p) => p.planet === 'Moon')!.longitude).index;
+        const factors = porutham(janma.index, bIdx);
+        const good = factors.filter((f) => f.status === 'good').length;
+        return {
+          visual: 'porutham',
+          text: L(
+            `${star}യും ${NAKSHATRAS[bIdx].ml}യും തമ്മിൽ പത്തു ഘടകങ്ങളിൽ ${good} എണ്ണം അനുകൂലമാണ്. വിശദാംശങ്ങൾ പൊരുത്തത്തിൽ കാണാം.`,
+            `${good} of 10 Porutham factors are favourable between ${star} and ${NAKSHATRAS[bIdx].en}.`),
+        };
+      }
+      case 'todayReading':
+        return { text: L(
+          `ഇന്ന് ${NAKSHATRAS[pan.nakshatra.index].ml} നക്ഷത്രം, ${pan.tithi.ml}. കാര്യങ്ങൾ ആലോചിച്ച് തീരുമാനിക്കാൻ നല്ല ദിവസമാണ്.`,
+          `Today is ${NAKSHATRAS[pan.nakshatra.index].en} nakshatra, ${pan.tithi.en}. A good day for considered decisions.`) };
+      case 'tomorrowNakshatra': {
+        const tmr = panchangam(new Date(now.getTime() + 864e5),
+          loc.latitude, loc.longitude, loc.timeZone);
+        return { text: L(`നാളത്തെ നക്ഷത്രം ${NAKSHATRAS[tmr.nakshatra.index].ml} ആണ്.`,
+          `Tomorrow's nakshatra is ${NAKSHATRAS[tmr.nakshatra.index].en}.`) };
+      }
+      case 'moon': {
+        const phase = moonPhase(now);
+        return {
+          visual: 'moon',
+          text: L(
+            `ചന്ദ്രൻ ഇപ്പോൾ ${pan.moonRashi.ml} രാശിയിൽ, ${Math.round(phase.illumination * 100)} ശതമാനം പ്രകാശത്തോടെ. അസ്തമയം ${fmtTime(pan.sunset, loc.timeZone, lang)}ന് ശേഷം കാണാം.`,
+            `The Moon is in ${pan.moonRashi.en}, ${Math.round(phase.illumination * 100)}% illuminated. Look after sunset at ${fmtTime(pan.sunset, loc.timeZone, lang)}.`),
+        };
+      }
+      case 'visiblePlanets': {
+        const visible = transitsAt(now, 'tropical')
+          .filter((p) => ['Venus', 'Mars', 'Jupiter', 'Saturn'].includes(p.planet))
+          .map((p) => graha(p.planet)).join(', ');
+        return { text: L(`ഇന്ന് ആകാശത്ത് പ്രധാന ഗ്രഹങ്ങൾ: ${visible}.`,
+          `Planets in today's sky: ${visible}.`) };
+      }
+      case 'fullMoon': {
+        let d = new Date(now);
+        for (let i = 0; i < 32; i++) {
+          d = new Date(now.getTime() + i * 864e5);
+          if (panchangam(d, loc.latitude, loc.longitude, loc.timeZone).tithi.index === 14) break;
+        }
+        const when = new Intl.DateTimeFormat(ml ? 'ml-IN' : 'en-IN',
+          { day: 'numeric', month: 'long' }).format(d);
+        return { visual: 'moon', text: L(`ഈ മാസത്തെ പൗർണമി ${when} ആണ്.`,
+          `This month's full moon is ${when}.`) };
+      }
+      case 'openJathakam':
+        return { text: L('ജാതകം തുറക്കുന്നു.', 'Opening your Jathakam.'),
+          action: () => { onClose(); go('chart'); } };
+      case 'openPanchangam':
+        return { text: L('ഇന്നത്തെ പഞ്ചാംഗം തുറക്കുന്നു.', "Opening today's Panchangam."),
+          action: () => { onClose(); go('panchangam'); } };
+      case 'openPorutham':
+        return { text: L('പൊരുത്തം തുറക്കുന്നു.', 'Opening Porutham.'),
+          action: () => { onClose(); go('bonds'); } };
+      case 'openToday':
+        return { text: L('ഇന്ന് തുറക്കുന്നു.', 'Opening Today.'),
+          action: () => { onClose(); go('today'); } };
+      case 'lightMode':
+        return { text: L('ലൈറ്റ് മോഡിലേക്ക് മാറ്റി.', 'Switched to light mode.'),
+          action: () => update((s) => { s.prefs.appearance = 'light'; s.prefs.dark = false; return s; }) };
+      case 'darkMode':
+        return { text: L('ഡാർക്ക് മോഡിലേക്ക് മാറ്റി.', 'Switched to dark mode.'),
+          action: () => update((s) => { s.prefs.appearance = 'dark'; s.prefs.dark = true; return s; }) };
+      case 'malayalamLang':
+        return { text: 'മലയാളത്തിലേക്ക് മാറ്റി.',
+          action: () => update((s) => { s.prefs.language = 'ml'; return s; }) };
+      case 'englishLang':
+        return { text: 'Switched to English.',
+          action: () => update((s) => { s.prefs.language = 'en'; return s; }) };
+      case 'reminder':
+        return { text: L(
+          'നക്ഷത്രപ്പിറന്നാൾ ഓർമ്മപ്പെടുത്തൽ തയ്യാറാക്കി. ക്രമീകരണങ്ങളിൽ ഉറപ്പാക്കാം.',
+          'Reminder prepared — confirm it in settings.') };
+      case 'addFamily':
+        return { text: L('കുടുംബാംഗത്തെ ചേർക്കാൻ പൊരുത്തം തുറക്കുന്നു.',
+          'Opening Porutham to add a family profile.'),
+          action: () => { onClose(); go('bonds'); } };
+      default:
+        return { text: L(
+          'അത് എനിക്ക് വ്യക്തമായില്ല. നാൾ, ദശ, രാഹുകാലം, പൊരുത്തം എന്നിവയെക്കുറിച്ച് ചോദിക്കാം.',
+          "I didn't catch that. Ask about your star, dasha, Rahukalam or Porutham.") };
+    }
+  };
+
+  const handleQuestion = (raw: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    setPartial('');
+    pushTurn({ who: 'user', text });
+    let intent = detectIntent(text);
+    // session context: "next month engane und?" after career → stay on topic
+    if (intent === 'unknown' && topicRef.current
+      && /(next|അടുത്ത|month|മാസം|year|വർഷം|engane|എങ്ങനെ)/i.test(text)) {
+      intent = topicRef.current as VoiceIntent;
+    }
+    if (intent !== 'unknown') topicRef.current = intent;
+    const calc = ['jathakam', 'dasha', 'porutham', 'rahukalam'].includes(intent);
+    setLive('thinking');
+    setTimeout(() => {
+      if (calc) setLive('calculating');
+      setTimeout(() => {
+        if (liveRef.current === 'onHold' || liveRef.current === 'ended') return;
+        const result = answer(intent);
+        setVisual(result.visual ?? null);
+        speak(result.text, result.action);
+      }, calc ? 650 : 200);
+    }, 300);
+  };
+
+  /* ---- continuous listening with interruption VAD ---- */
+  const stopAll = () => {
+    recogRef.current?.stop();
+    streamRef.current?.getTracks().forEach((tr) => tr.stop());
+    streamRef.current = null;
+    void audioCtxRef.current?.close().catch(() => undefined);
+    audioCtxRef.current = null;
+    window.speechSynthesis?.cancel();
+  };
+
+  const startSession = async () => {
+    const SR = (window as unknown as {
+      SpeechRecognition?: new () => Record<string, unknown>;
+      webkitSpeechRecognition?: new () => Record<string, unknown>;
+    }).SpeechRecognition ?? (window as unknown as {
+      webkitSpeechRecognition?: new () => Record<string, unknown>;
+    }).webkitSpeechRecognition;
+    if (!SR) {
+      setLive('idle');
+      setTextMode(true);
+      toast(L('ഈ ബ്രൗസറിൽ ശബ്ദ തിരിച്ചറിയൽ ഇല്ല — ടൈപ്പ് ചെയ്യാം',
+        'Speech recognition unavailable here — type instead'));
+      greet();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+      });
+      streamRef.current = stream;
+      const ctx = new AudioContext();
+      audioCtxRef.current = ctx;
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      ctx.createMediaStreamSource(stream).connect(analyser);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const pump = () => {
+        if (!streamRef.current) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0;
+        for (const v of data) sum += Math.abs(v - 128);
+        const amp = Math.min(1, sum / data.length / 26);
+        fluidRef.current?.setAmplitude(amp);
+        // intelligent interruption: sustained user voice while Thara speaks
+        if (liveRef.current === 'speaking' && amp > 0.42) {
+          interruptStreak.current += 1;
+          if (interruptStreak.current > 7) {
+            interruptStreak.current = 0;
+            window.speechSynthesis?.cancel();
+            setLive('interrupted');
+            setTimeout(() => {
+              if (liveRef.current === 'interrupted') setLive('listening');
+            }, 350);
+          }
+        } else {
+          interruptStreak.current = Math.max(0, interruptStreak.current - 1);
+        }
+        requestAnimationFrame(pump);
+      };
+      pump();
+    } catch {
+      setLive('error');
+      setTextMode(true);
+      toast(L('മൈക്ക് അനുമതി ലഭിച്ചില്ല', 'Microphone permission was not granted'));
+      return;
+    }
+    const recog = new SR() as unknown as {
+      lang: string; interimResults: boolean; continuous: boolean;
+      onresult: (e: { results: { [i: number]: { [j: number]: { transcript: string }; isFinal: boolean }; length: number } }) => void;
+      onend: () => void; onerror: () => void; start: () => void; stop: () => void;
+    };
+    recog.lang = ml ? 'ml-IN' : 'en-IN';
+    recog.interimResults = true;
+    recog.continuous = true;
+    recog.onresult = (e) => {
+      const last = e.results[e.results.length - 1];
+      const transcript = last[0].transcript;
+      if (last.isFinal) {
+        if (liveRef.current === 'speaking') window.speechSynthesis?.cancel();
+        handleQuestion(transcript);
+      } else {
+        setPartial(transcript);
+      }
+    };
+    recog.onerror = () => undefined;
+    recog.onend = () => {
+      // continuous conversation: auto-restart unless held/muted/ended
+      if (streamRef.current && !['onHold', 'muted', 'ended'].includes(liveRef.current)) {
+        try { recog.start(); } catch { /* already running */ }
+      }
+    };
+    recogRef.current = recog;
+    try { recog.start(); } catch { /* ignore */ }
+    setLive('listening');
+    greet();
+  };
+
+  const greet = () => {
+    const first = !localStorage.getItem('orbit-live-met-thara');
+    localStorage.setItem('orbit-live-met-thara', '1');
+    if (first) {
+      speak(L('നമസ്കാരം, ഞാൻ താര, ഓർബിറ്റിന്റെ AI അസിസ്റ്റന്റാണ്. എന്താണ് അറിയേണ്ടത്?',
+        "Namaskaram, I'm Thara, Orbit's AI assistant. What's on your mind?"));
+    } else {
+      setSpoken('');
+    }
+  };
+
+  useEffect(() => {
+    void startSession();
+    const onVis = () => {
+      if (document.hidden && liveRef.current !== 'ended') {
+        window.speechSynthesis?.cancel();
+        setLive('onHold');
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      stopAll();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const toggleMute = () => {
+    if (live === 'muted') {
+      streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = true; });
+      setLive('listening');
+      void startSessionResume();
+    } else {
+      streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = false; });
+      recogRef.current?.stop();
+      setLive('muted');
+    }
+  };
+  const startSessionResume = async () => {
+    // recognition auto-restart loop picks back up via onend; nudge state
+    setLive('listening');
+  };
+  const toggleHold = () => {
+    if (live === 'onHold') {
+      setLive('listening');
+      void startSession();
+    } else {
+      window.speechSynthesis?.cancel();
+      recogRef.current?.stop();
+      setLive('onHold');
+    }
+  };
+  const endSession = () => {
+    setLive('ended');
+    setTimeout(() => { stopAll(); setEnded(true); }, 650);
+  };
+
+  const pan = panchangam(new Date(), loc.latitude, loc.longitude, loc.timeZone);
+  const dasha = vimshottari(moon.longitude, new Date(`${state.me.date}T12:00:00Z`));
+  const phase = moonPhase(new Date());
+
+  if (minimised && !ended) {
+    return (
+      <div className="live-pill" role="status" aria-label="Orbit Live">
+        <span className={`live-dot ${live}`} />
+        <span className="live-pill-label">Orbit Live</span>
+        <button aria-label={live === 'muted' ? L('മൈക്ക് ഓൺ', 'Unmute') : L('മൈക്ക് മ്യൂട്ട്', 'Mute')}
+          onClick={toggleMute}>{live === 'muted' ? '🔇' : '🎙'}</button>
+        <button aria-label={L('വലുതാക്കുക', 'Expand')} onClick={() => setMinimised(false)}>⌃</button>
+        <button className="end" aria-label={L('അവസാനിപ്പിക്കുക', 'End')} onClick={endSession}>✕</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`live-screen${state.prefs.dark ? '' : ' light'}`} role="dialog" aria-label="Orbit Live">
+      <div className="live-top">
+        <button className="live-icon" aria-label={L('ചുരുക്കുക', 'Minimise')}
+          onClick={() => setMinimised(true)}>⌄</button>
+        <div className="live-title">
+          Orbit Live
+          <span className="live-ai">AI · {L('താര', 'Thara')}</span>
+        </div>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button className={`live-icon${captions ? ' on' : ''}`}
+            aria-label={L('ക്യാപ്ഷൻ', 'Captions')} onClick={() => setCaptions(!captions)}>CC</button>
+          <button className="live-icon" aria-label={L('കൂടുതൽ', 'More options')}
+            onClick={() => setTextMode(!textMode)}>⌨</button>
+        </div>
+      </div>
+
+      <div className="live-centre">
+        {!ended && turns.length === 0 && (
+          <>
+            <p className="live-headline">{L('എന്താണ് അറിയേണ്ടത്?', "What's on your mind?")}</p>
+            <p className="live-sub">{L('സംസാരിച്ചോളൂ, ഞാൻ കേൾക്കുന്നുണ്ട്.',
+              "Just talk — I'm listening.")}</p>
+          </>
+        )}
+        {captions && !ended && (
+          <div className="live-captions" aria-live="polite">
+            {turns.slice(-4).map((turn, i) => (
+              <p key={i} className={turn.who === 'user' ? 'cap user' : 'cap'}>{turn.text}</p>
+            ))}
+            {partial && <p className="cap partial">{partial}</p>}
+            {!partial && live === 'speaking' && spoken && turns[turns.length - 1]?.text !== spoken && (
+              <p className="cap">{spoken}</p>
+            )}
+          </div>
+        )}
+        {live === 'thinking' && <p className="live-sub">{L('ഒന്ന് നോക്കട്ടെ...', 'One moment...')}</p>}
+        {live === 'calculating' && <p className="live-sub">{L('ഗ്രഹനില കണക്കാക്കുന്നു...', 'Calculating...')}</p>}
+        {live === 'onHold' && <p className="live-sub">{L('താൽക്കാലികമായി നിർത്തി', 'On hold')}</p>}
+        {live === 'muted' && <p className="live-sub">{L('മൈക്ക് മ്യൂട്ട്', 'Microphone muted')}</p>}
+
+        {visual && !ended && (
+          <div className="live-panel">
+            <button className="live-panel-x" aria-label={L('അടയ്ക്കുക', 'Dismiss')}
+              onClick={() => setVisual(null)}>✕</button>
+            {visual === 'rahukalam' && pan.rahukalam && (
+              <>
+                <p className="label">{L('രാഹുകാലം', 'Rahukalam')} · {loc.name.split(',')[0]}</p>
+                <div className="voice-timeline">
+                  <i style={{
+                    left: `${((pan.rahukalam[0].getTime() - (pan.sunrise?.getTime() ?? 0))
+                      / ((pan.sunset?.getTime() ?? 1) - (pan.sunrise?.getTime() ?? 0))) * 100}%`,
+                    width: `${((pan.rahukalam[1].getTime() - pan.rahukalam[0].getTime())
+                      / ((pan.sunset?.getTime() ?? 1) - (pan.sunrise?.getTime() ?? 0))) * 100}%`,
+                  }} />
+                </div>
+                <p className="small muted">
+                  {fmtTime(pan.rahukalam[0], loc.timeZone, lang)} – {fmtTime(pan.rahukalam[1], loc.timeZone, lang)}
+                </p>
+              </>
+            )}
+            {visual === 'dasha' && (
+              <>
+                <p className="label">{L('ദശാകാലം', 'Dasha')}</p>
+                {dasha.periods.slice(0, 4).map((p) => (
+                  <div className="kv" key={p.lord + p.start.toISOString()}
+                    style={p === dasha.current ? { color: 'var(--accent)', fontWeight: 600 } : undefined}>
+                    <span>{ml ? GRAHAS[p.lord]?.ml ?? p.lord : p.lord}</span>
+                    <span className="muted small">{p.start.getFullYear()} – {p.end.getFullYear()}</span>
+                  </div>
+                ))}
+              </>
+            )}
+            {visual === 'moon' && (
+              <div style={{ textAlign: 'center' }}>
+                <div className="voice-moon" style={{
+                  background: `radial-gradient(circle at ${30 + phase.illumination * 40}% 40%, #F4E3BC, #8B8D85 70%)`,
+                }} />
+                <p className="small muted">{phase.name} · {Math.round(phase.illumination * 100)}%</p>
+              </div>
+            )}
+            {(visual === 'chart' || visual === 'porutham') && (
+              <>
+                <p className="label">{visual === 'chart' ? L('ജാതകം', 'Jathakam') : L('പൊരുത്തം', 'Porutham')}</p>
+                <p className="body" style={{ margin: 0 }}>
+                  {ml ? janma.nakshatra.ml : janma.nakshatra.en} · {ml ? rashiOf(moon.longitude).ml : rashiOf(moon.longitude).en}
+                </p>
+                <button className="text-btn" onClick={() => setMinimised(true)}>
+                  {L('ചുരുക്കി app-ൽ കാണാം', 'Minimise and browse')} ›
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
+        {cameraImg && (
+          <div className="live-panel">
+            <button className="live-panel-x" aria-label={L('അടയ്ക്കുക', 'Dismiss')}
+              onClick={() => setCameraImg(null)}>✕</button>
+            <img src={cameraImg} alt={L('ജാതക ഫോട്ടോ', 'Horoscope photo')}
+              style={{ width: '100%', borderRadius: 14 }} />
+            <p className="small muted">
+              {L('ഫോട്ടോ ലഭിച്ചു. വായിക്കാനാവുന്ന വിവരങ്ങൾ ഉറപ്പാക്കിയ ശേഷം മാത്രം ചേർക്കാം — OCR provider ബന്ധിപ്പിക്കുമ്പോൾ ഓട്ടോമാറ്റിക് വായന ലഭ്യമാകും.',
+                'Photo received. Details are only saved after your confirmation — automatic reading arrives with the OCR provider.')}
+            </p>
+          </div>
+        )}
+
+        {ended && (
+          <div className="live-summary">
+            <p className="live-headline" style={{ fontSize: 30 }}>
+              {L('സംഭാഷണം അവസാനിച്ചു', 'Conversation ended')}
+            </p>
+            <p className="live-sub">
+              {turns.filter((t) => t.who === 'user').length} {L('ചോദ്യങ്ങൾ', 'questions')}
+            </p>
+            <div style={{ display: 'grid', gap: 10, marginTop: 18, width: '100%' }}>
+              <button className="btn wide" onClick={onClose}>{L('തിരികെ app-ലേക്ക്', 'Back to Orbit')}</button>
+              <button className="btn ghost wide" onClick={() => {
+                localStorage.removeItem('orbit-voice-history');
+                setTurns([]); turnsRef.current = [];
+                toast(L('സംഭാഷണം മായ്ച്ചു', 'Conversation deleted'));
+              }}>{L('സംഭാഷണം മായ്ക്കുക', 'Delete conversation')}</button>
+            </div>
+          </div>
+        )}
+
+        {textMode && !ended && (
+          <div className="voice-text">
+            <input className="input" value={textInput} autoFocus
+              placeholder={L('മലയാളം / English / Manglish…', 'Malayalam / English / Manglish…')}
+              onChange={(e) => setTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { handleQuestion(textInput); setTextInput(''); }
+              }} />
+            <button className="btn" onClick={() => { handleQuestion(textInput); setTextInput(''); }}>
+              {L('ചോദിക്കാം', 'Ask')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <canvas ref={canvasRef} className="live-fluid" aria-hidden />
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => setCameraImg(String(reader.result));
+          reader.readAsDataURL(file);
+        }} />
+
+      {!ended && (
+        <div className="live-controls">
+          <button className={`live-ctl mic${live === 'muted' ? ' off' : ''}`}
+            aria-label={live === 'muted' ? L('മൈക്ക് ഓൺ', 'Unmute') : L('മൈക്ക് മ്യൂട്ട്', 'Mute')}
+            onClick={toggleMute}>{live === 'muted' ? '🔇' : '🎙'}</button>
+          <button className="live-ctl hold"
+            aria-label={live === 'onHold' ? L('തുടരുക', 'Resume') : L('നിർത്തുക', 'Hold')}
+            onClick={toggleHold}>{live === 'onHold' ? '▶' : '⏸'}</button>
+          <button className="live-ctl camera"
+            aria-label={L('ജാതകം കാണിക്കാം', 'Show a horoscope photo')}
+            onClick={() => fileRef.current?.click()}>📷</button>
+          <button className="live-ctl end"
+            aria-label={L('സംഭാഷണം അവസാനിപ്പിക്കുക', 'End conversation')}
+            onClick={endSession}>📞</button>
+        </div>
+      )}
+    </div>
+  );
+}

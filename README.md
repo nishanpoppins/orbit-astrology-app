@@ -271,3 +271,21 @@ Realtime over WebRTC with short-lived server-issued session tokens) can
 replace this pipeline behind the same UI once credentials and Malayalam
 quality evaluation are in place; Malayalam voice quality depends on the
 device's installed voices.
+
+### Orbit Live — Thara (താര)
+
+Gemini Live-inspired continuous conversation replacing the sphere
+screen: full-screen fluid amber light field (original GLSL fbm waves,
+audio-reactive from real mic amplitude + speech pulses; idle/listening/
+thinking/calculating/speaking/interrupted/muted/onHold/ended states),
+top bar (minimise chevron, Orbit Live + AI·Thara, CC captions, text),
+bottom controls (mic, hold/resume, camera, red end), live captions with
+partial transcription, session context (follow-ups stay on topic),
+intelligent interruption (sustained user voice cancels Thara's speech),
+dismissible visual panels (Rahukalam timeline, Dasha, Moon, chart/
+Porutham), minimised floating pill while browsing the app, auto-hold
+in background, end summary with delete, camera capture for handwritten
+Jathakam photos (confirmation-first; automatic OCR reading arrives
+with a vision provider — nothing is invented). First conversation:
+"നമസ്കാരം, ഞാൻ താര…" — returning users start listening immediately.
+Continuous recognition auto-restarts; no push-to-talk, no send button.

@@ -3,7 +3,7 @@ import { useOrbitState } from './store';
 import { IconBonds, IconJathakam, IconPanchangam, IconSun } from './components/art';
 import { t } from './i18n';
 import PanchangamScreen from './screens/Kerala';
-import VoiceScreen from './voice/VoiceScreen';
+import LiveScreen from './voice/LiveScreen';
 import Today from './screens/Today';
 import ChartScreen from './screens/ChartScreen';
 import Bonds from './screens/Bonds';
@@ -47,6 +47,7 @@ export default function App() {
       return { mode: 'full', key: 0 };
     });
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [liveMinimised, setLiveMinimised] = useState(false);
   const splashEnabled = state ? state.prefs.splash && state.prefs.motion && !state.prefs.reducedMotion : true;
 
   useEffect(() => {
@@ -110,7 +111,7 @@ export default function App() {
     );
   }
 
-  const props = { state, update, toast, go, openVoice: () => setVoiceOpen(true) };
+  const props = { state, update, toast, go, openVoice: () => { setVoiceOpen(true); setLiveMinimised(false); } };
   return (
     <div className="phone">
       {tab === 'today' && <div key="today" className="screen-enter"><Today {...props} /></div>}
@@ -135,7 +136,11 @@ export default function App() {
         <button className="floating-mic" aria-label="Orbit Voice"
           onClick={() => setVoiceOpen(true)}>🎙</button>
       )}
-      {voiceOpen && <VoiceScreen {...props} onClose={() => setVoiceOpen(false)} />}
+      {voiceOpen && (
+        <LiveScreen {...props} minimised={liveMinimised}
+          setMinimised={setLiveMinimised}
+          onClose={() => { setVoiceOpen(false); setLiveMinimised(false); }} />
+      )}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
       {splash && splashEnabled && (
         <SplashController key={splash.key} mode={splash.mode}
