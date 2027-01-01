@@ -3,23 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAF8F5" />
+    <meta name="theme-color" content="#101010" />
     <meta name="description" content="Orbit — a premium, minimalist astrology and self-reflection app. Daily readings, birth chart, bonds and journal." />
     <title>Orbit — A little more understanding</title>
+    <script>
+      // Restore appearance before first paint (dark is the default).
+      try {
+        var saved = JSON.parse(localStorage.getItem('orbit-state-v1') || 'null');
+        var appearance = (saved && saved.prefs && saved.prefs.appearance) || 'dark';
+        var dark = appearance === 'dark'
+          || (appearance === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.dark = String(dark);
+        document.documentElement.style.background = dark ? '#101010' : '#FAF8F5';
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#101010' : '#FAF8F5');
+      } catch (e) { document.documentElement.dataset.dark = 'true'; }
+    </script>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <link rel="apple-touch-icon" href="./assets/icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-BIT8nJuj.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CPQ1hgTS.css">
+    <script type="module" crossorigin src="./assets/index-DI2HSQIT.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C-6UDyqO.css">
   </head>
   <body>
     <div id="static-splash" aria-hidden="true"
-      style="position:fixed;inset:0;background:#FAF8F5;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9vh">
-      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;color:#191815">Orbit<span style="color:#CC4E0B">.</span></span>
+      style="position:fixed;inset:0;background:#101010;z-index:200;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9vh">
+      <span style="font-family:'Instrument Serif',Georgia,serif;font-size:30px;color:#F5F1EB">Orbit<span style="color:#FF945C">.</span></span>
     </div>
+    <script>
+      try {
+        if (document.documentElement.dataset.dark === 'false') {
+          var ss = document.getElementById('static-splash');
+          ss.style.background = '#FAF8F5';
+          ss.firstElementChild.style.color = '#191815';
+        }
+      } catch (e) {}
+    </script>
     <div id="root"></div>
   </body>
 </html>
