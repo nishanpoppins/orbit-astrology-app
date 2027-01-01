@@ -242,3 +242,32 @@ interpretation. Regional Panchangam conventions vary; native Malayalam
 editorial + Jyothisham domain review is still recommended before a
 production release, and some deeper sections (weekly/monthly readings,
 full festival date engine, sky explorer) remain future work.
+
+### Orbit Voice — ചോദിക്കാം
+
+Full-screen conversational voice assistant from the Today mic button
+(or optional floating mic). Audio-reactive Three.js amber glass sphere
+(vertex-shader liquid deformation driven by live microphone amplitude
+and speech pulses) with idle / listening (കേൾക്കുന്നു...) / thinking
+(ഒന്ന് നോക്കട്ടെ...) / calculating (ഗ്രഹനില കണക്കാക്കുന്നു..., orbital
+rings) / speaking states, live subtitles, mute / end / text / audio /
+history controls, and visual cards (Rahukalam timeline, Dasha timeline,
+Moon phase, chart/Porutham summary). Malayalam, English and Manglish
+intents (`src/voice/intent.ts`, unit-tested) map to structured tools —
+Janmanakshatram, Jathakam, Dasha, Rahukalam, star birthday, Porutham,
+Panchangam, Moon/planets, full moon — plus voice actions (open screens,
+light/dark mode, language switch). Interruption stops speech and
+listens. Voice onboarding after language selection collects name, date,
+time (രാവിലെ ആറര, വൈകിട്ട് അഞ്ചേകാൽ, രാത്രി പന്ത്രണ്ടര…) and place
+conversationally with a confirmation card. Settings → ശബ്ദവും ഭാഷയും:
+female/male voice, speed, preview, subtitles, floating mic, history
+on/off + delete. Privacy: mic only while listening on the voice screen,
+no raw audio stored, history local-only, journal never read.
+
+Speech pipeline: device/browser speech recognition (ml-IN/en-IN) +
+speech synthesis with echo cancellation/noise suppression — no API keys
+in the client. A realtime speech-to-speech provider (e.g. OpenAI
+Realtime over WebRTC with short-lived server-issued session tokens) can
+replace this pipeline behind the same UI once credentials and Malayalam
+quality evaluation are in place; Malayalam voice quality depends on the
+device's installed voices.

@@ -14,6 +14,8 @@ import { HeroArt, Wordmark } from '../components/art';
 import { CityField, personBirth } from './common';
 import { demoPerson, demoState } from '../store';
 import { INTERESTS, type OrbitState, type Person } from '../types';
+import { parseMalayalamTime, parseSpokenDate } from '../voice/intent';
+import { searchCities } from '../services/cities';
 
 const GlassSun3D = lazy(() => import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
 const Onboarding3DView = lazy(() => import('../three/Orbit3D').then((m) => ({ default: m.Onboarding3DView })));
@@ -40,6 +42,7 @@ export default function Onboarding({ onDone, toast }: {
   const [interests, setInterests] = useState<string[]>([]);
   const [loadLine, setLoadLine] = useState(0);
   const [email, setEmail] = useState('');
+  const [voiceOnboard, setVoiceOnboard] = useState(false);
   const set = (p: Partial<Person>) => setMe((x) => ({ ...x, ...p }));
   const ml = lang === 'ml';
   const L = (m: string, e: string) => (ml ? m : e);
@@ -133,8 +136,21 @@ export default function Onboarding({ onDone, toast }: {
             {L('കേരള ജ്യോതിഷവും ആധുനിക ജ്യോതിശ്ശാസ്ത്രവും ഒരുമിച്ച് — ശാന്തമായി, കൃത്യമായി.',
               'Kerala Jyothisham with modern astronomy — calm and precise.')}
           </p>
+          {voiceOnboard ? (
+            <VoiceOnboarding lang={lang} onCancel={() => setVoiceOnboard(false)}
+              onDone={(patch) => { set(patch); setVoiceOnboard(false); setStep(8); }} />
+          ) : (
+            <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
+              <button className="btn wide" onClick={() => setVoiceOnboard(true)}>
+                🎙 {L('സംസാരിച്ച് തുടങ്ങാം', 'Start by speaking')}
+              </button>
+              <p className="tiny muted" style={{ textAlign: 'center', margin: 0 }}>
+                {L('നിങ്ങളുടെ വിവരങ്ങൾ സംസാരിച്ച് നൽകാം.', 'Give your details by voice.')}
+              </p>
+            </div>
+          )}
         </div>,
-        { label: L('തുടങ്ങാം', 'Get started') },
+        { label: L('ടൈപ്പ് ചെയ്ത് തുടങ്ങാം', 'Start by typing') },
       );
     case 2:
       return shell(
@@ -417,4 +433,95 @@ export default function Onboarding({ onDone, toast }: {
         </div>,
       );
   }
+}
+
+
+/** Conversational voice onboarding: name → date → time → place → confirm. */
+function VoiceOnboarding({ lang, onDone, onCancel }: {
+  lang: Lang; onDone: (patch: Partial<Person>) => void; onCancel: () => void;
+}) {
+  const ml = lang === 'ml';
+  const L = (m: string, e: string) => (ml ? m : e);
+  const [stage, setStage] = useState(0);
+  const [input, setInput] = useState('');
+  const [data, setData] = useState<Partial<Person>>({});
+  const [error, setError] = useState('');
+  const prompts = [
+    L('നമസ്കാരം, ഞാൻ ഓർബിറ്റ്. നിങ്ങളെ എന്ത് വിളിക്കണം?', 'Namaskaram, I am Orbit. What should I call you?'),
+    L('നിങ്ങൾ ജനിച്ച തീയതി പറയാമോ? ഉദാഹരണം: 1996 മേയ് 12', 'Your birth date? e.g. 12 May 1996'),
+    L('ജനിച്ച സമയം ഓർമ്മയുണ്ടോ? ഉദാഹരണം: രാവിലെ ആറര', 'Birth time? e.g. രാവിലെ ആറര / 6:30 am'),
+    L('ജനിച്ച സ്ഥലം എവിടെയാണ്?', 'Where were you born?'),
+  ];
+  const submit = (raw: string) => {
+    const text = raw.trim();
+    if (!text) return;
+    setError('');
+    if (stage === 0) {
+      const name = text.replace(/^(എന്റെ പേര്|my name is)\s+/i, '');
+      setData({ ...data, name }); setStage(1);
+    } else if (stage === 1) {
+      const date = parseSpokenDate(text);
+      if (!date) { setError(L('തീയതി വ്യക്തമായില്ല — വർഷം ഉൾപ്പെടെ പറയാമോ?', 'Please include the year.')); return; }
+      setData({ ...data, date }); setStage(2);
+    } else if (stage === 2) {
+      const time = /അറിയില്ല|don't know|unknown/i.test(text) ? null : parseMalayalamTime(text);
+      if (time === null && !/അറിയില്ല|don't know|unknown/i.test(text)) {
+        setError(L('സമയം വ്യക്തമായില്ല — രാവിലെ ആറര പോലെ പറയാമോ?', 'Try e.g. 6:30 am.')); return;
+      }
+      setData({ ...data, time }); setStage(3);
+    } else if (stage === 3) {
+      const city = searchCities(text)[0];
+      if (!city) { setError(L('സ്ഥലം കണ്ടെത്താനായില്ല — അടുത്തുള്ള പട്ടണം പറയാമോ?', 'Place not found — try a nearby town.')); return; }
+      setData({
+        ...data, place: cityLabel(city), latitude: city.lat,
+        longitude: city.lon, timeZone: city.tz,
+      });
+      setStage(4);
+    }
+    setInput('');
+  };
+  const listen = () => {
+    const SR = (window as unknown as { webkitSpeechRecognition?: new () => Record<string, unknown> })
+      .webkitSpeechRecognition
+      ?? (window as unknown as { SpeechRecognition?: new () => Record<string, unknown> }).SpeechRecognition;
+    if (!SR) { setError(L('ഈ ബ്രൗസറിൽ ശബ്ദ തിരിച്ചറിയൽ ഇല്ല — ടൈപ്പ് ചെയ്യാം.', 'Speech recognition unavailable — type instead.')); return; }
+    const recog = new SR() as unknown as {
+      lang: string; onresult: (e: { results: { [i: number]: { [j: number]: { transcript: string } } } }) => void;
+      start: () => void;
+    };
+    recog.lang = ml ? 'ml-IN' : 'en-IN';
+    recog.onresult = (e) => submit(e.results[0][0].transcript);
+    recog.start();
+  };
+  if (stage === 4) {
+    return (
+      <div className="card" style={{ marginTop: 18, textAlign: 'left' }}>
+        <p className="label">{L('ഉറപ്പാക്കാം', 'Please confirm')}</p>
+        <div className="kv"><span className="muted">{L('പേര്', 'Name')}</span><span>{data.name}</span></div>
+        <div className="kv"><span className="muted">{L('ജനനത്തീയതി', 'Date')}</span><span>{data.date}</span></div>
+        <div className="kv"><span className="muted">{L('സമയം', 'Time')}</span><span>{data.time ?? L('അറിയില്ല', 'Unknown')}</span></div>
+        <div className="kv"><span className="muted">{L('സ്ഥലം', 'Place')}</span><span>{data.place}</span></div>
+        <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
+          <button className="btn wide" onClick={() => onDone(data)}>{L('ശരിയാണ്, തുടരാം', 'Correct, continue')}</button>
+          <button className="text-btn" onClick={() => { setStage(0); setData({}); }}>
+            {L('തിരുത്തണം', 'Start again')}</button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="card" style={{ marginTop: 18, textAlign: 'left' }}>
+      <p className="body" style={{ marginTop: 0 }}>{prompts[stage]}</p>
+      {error && <p className="small" style={{ color: 'var(--accent)' }}>{error}</p>}
+      <div style={{ display: 'flex', gap: 10 }}>
+        <input className="input" style={{ flex: 1 }} value={input}
+          placeholder={L('ഉത്തരം…', 'Your answer…')}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') submit(input); }} />
+        <button className="btn" aria-label={L('സംസാരിക്കാം', 'Speak')} onClick={listen}>🎙</button>
+        <button className="btn ghost" onClick={() => submit(input)}>{L('ശരി', 'OK')}</button>
+      </div>
+      <button className="text-btn" onClick={onCancel}>{L('ടൈപ്പ് ചെയ്ത് തുടങ്ങാം', 'Type instead')}</button>
+    </div>
+  );
 }

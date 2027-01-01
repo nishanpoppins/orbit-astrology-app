@@ -246,6 +246,46 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
         <NavRow label="Appearance"
           value={p.appearance === 'dark' ? 'Dark' : p.appearance === 'light' ? 'Light' : 'System'}
           onClick={() => setPage('appearance')} />
+        <div className="section" style={{ marginTop: 28 }}>
+          <p className="label">{p.language === 'ml' ? 'ശബ്ദവും ഭാഷയും' : 'Voice & Language'}</p>
+          <div className="row">
+            <span className="grow" style={{ fontSize: 16 }}>{p.language === 'ml' ? 'ശബ്ദം' : 'Voice'}</span>
+            <span className="chip-row">
+              <button className={`chip${p.voiceGender === 'female' ? ' on' : ''}`}
+                onClick={() => setPref({ voiceGender: 'female' })}>
+                {p.language === 'ml' ? 'സ്ത്രീ ശബ്ദം' : 'Female'}</button>
+              <button className={`chip${p.voiceGender === 'male' ? ' on' : ''}`}
+                onClick={() => setPref({ voiceGender: 'male' })}>
+                {p.language === 'ml' ? 'പുരുഷ ശബ്ദം' : 'Male'}</button>
+            </span>
+          </div>
+          <div className="row">
+            <span className="grow" style={{ fontSize: 16 }}>{p.language === 'ml' ? 'വേഗത' : 'Speaking speed'}</span>
+            <input type="range" min="0.7" max="1.3" step="0.05" value={p.voiceRate}
+              aria-label="Speaking speed"
+              onChange={(e) => setPref({ voiceRate: Number(e.target.value) })} />
+          </div>
+          <button className="text-btn" onClick={() => {
+            if (!('speechSynthesis' in window)) { toast('Voice preview unavailable here'); return; }
+            const u = new SpeechSynthesisUtterance(p.language === 'ml'
+              ? 'നമസ്കാരം, ഞാൻ ഓർബിറ്റ്. എന്താണ് അറിയേണ്ടത്?'
+              : 'Namaskaram, I am Orbit. What would you like to know?');
+            u.lang = p.language === 'ml' ? 'ml-IN' : 'en-IN';
+            u.rate = p.voiceRate;
+            window.speechSynthesis.speak(u);
+          }}>{p.language === 'ml' ? 'ശബ്ദം കേൾക്കാം' : 'Voice preview'}</button>
+          <ToggleRow label={p.language === 'ml' ? 'തത്സമയ സബ്ടൈറ്റിൽ' : 'Live subtitles'}
+            on={p.subtitles} onChange={(v) => setPref({ subtitles: v })} />
+          <ToggleRow label={p.language === 'ml' ? 'ഫ്ലോട്ടിംഗ് മൈക്ക്' : 'Floating microphone'}
+            on={p.floatingMic} onChange={(v) => setPref({ floatingMic: v })} />
+          <ToggleRow label={p.language === 'ml' ? 'സംഭാഷണ ചരിത്രം' : 'Conversation history'}
+            sub={p.language === 'ml' ? 'ഈ ഉപകരണത്തിൽ മാത്രം' : 'On this device only'}
+            on={p.voiceHistory} onChange={(v) => setPref({ voiceHistory: v })} />
+          <button className="text-btn" onClick={() => {
+            localStorage.removeItem('orbit-voice-history');
+            toast(p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ച്ചു' : 'Conversations deleted');
+          }}>{p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ക്കുക' : 'Delete conversations'}</button>
+        </div>
         <ToggleRow label="Journal lock" sub="Require unlock to open Journal"
           on={p.journalLock} onChange={(v) => setPref({ journalLock: v })} />
         <ToggleRow label="3D motion & device tilt" sub="Glass responds to touch and tilt"

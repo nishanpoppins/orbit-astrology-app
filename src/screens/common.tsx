@@ -8,6 +8,7 @@ export interface ScreenProps {
   update: (fn: (s: OrbitState) => OrbitState) => void;
   toast: (msg: string) => void;
   go: (tab: string, sub?: string) => void;
+  openVoice?: () => void;
 }
 
 export function Face({ person, size = 48 }: { person: Person; size?: number }) {

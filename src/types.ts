@@ -49,6 +49,11 @@ export interface Preferences {
   haptics: boolean;      // haptic feedback
   reducedMotion: boolean; // force reduced motion
   currentPlace: { name: string; latitude: number; longitude: number; timeZone: string } | null;
+  voiceGender: 'female' | 'male';
+  voiceRate: number;
+  subtitles: boolean;
+  voiceHistory: boolean;
+  floatingMic: boolean;
 }
 
 export interface OrbitState {

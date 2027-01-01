@@ -11,7 +11,7 @@ import { kollavarsham } from '../services/kerala';
 const GlassSun3D = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
 
-export default function Today({ state, update, toast, go }: ScreenProps) {
+export default function Today({ state, update, toast, go, openVoice }: ScreenProps) {
   const [offset, setOffset] = useState(0); // reading day offset
   const [detail, setDetail] = useState(false);
   const [moonOpen, setMoonOpen] = useState(false);
@@ -136,6 +136,11 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
       <p className="tiny muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>
         Drag the glass · long-press for today’s main influence
       </p>
+      <div style={{ textAlign: 'center', marginTop: 14 }}>
+        <button className="btn mic-btn" onClick={openVoice}>
+          🎙 {lang === 'ml' ? 'ചോദിക്കാം' : 'Ask Orbit'}
+        </button>
+      </div>
 
       <p className="label" style={{ marginTop: 6 }}>Daily reading</p>
       <h2 className="title" style={{ fontSize: 34, margin: '8px 0 10px' }}>{reading.headline}</h2>
