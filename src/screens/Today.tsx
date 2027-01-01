@@ -117,13 +117,29 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
 
   return (
     <div className="screen">
-      <div className="toprow">
-        <div>
-          <div className="date-line">{fmtDate(now)} · {kolla.year} {lang === 'ml' ? kolla.month.ml : kolla.month.en} {kolla.day}</div>
-          <h1 className="display">{greeting},<br />{state.me.name}</h1>
-        </div>
+      <div className="gemini-topbar">
+        <div className="gemini-brand"><span className="gemini-spark" />Orbit</div>
         <button onClick={() => go('profile')} aria-label="Profile and settings">
-          <Face person={state.me} size={48} />
+          <Face person={state.me} size={40} />
+        </button>
+      </div>
+      <div className="date-line">{fmtDate(now)} · {kolla.year} {lang === 'ml' ? kolla.month.ml : kolla.month.en} {kolla.day}</div>
+      <h1 className="hero-greeting gradient-text">{greeting}, {state.me.name}</h1>
+      <p className="hero-question">
+        {lang === 'ml' ? 'ഇന്ന് എന്താണ് അറിയേണ്ടത്?' : 'How can I help you today?'}
+      </p>
+      <div className="suggestion-row">
+        <button className="suggestion" onClick={openVoice}>
+          <i>🎙</i>{lang === 'ml' ? 'താരയോട് സംസാരിക്കാം' : 'Talk to Thara'}
+        </button>
+        <button className="suggestion" onClick={() => go('panchangam')}>
+          <i>☽</i>{lang === 'ml' ? 'ഇന്നത്തെ പഞ്ചാംഗം' : "Today's Panchangam"}
+        </button>
+        <button className="suggestion" onClick={() => go('chart')}>
+          <i>▦</i>{lang === 'ml' ? 'എന്റെ ജാതകം' : 'My Jathakam'}
+        </button>
+        <button className="suggestion" onClick={() => go('bonds')}>
+          <i>◎</i>{lang === 'ml' ? 'പൊരുത്തം നോക്കാം' : 'Check Porutham'}
         </button>
       </div>
 
@@ -136,11 +152,6 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
       <p className="tiny muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>
         Drag the glass · long-press for today’s main influence
       </p>
-      <div style={{ textAlign: 'center', marginTop: 14 }}>
-        <button className="btn mic-btn" onClick={openVoice}>
-          🎙 {lang === 'ml' ? 'ചോദിക്കാം' : 'Ask Orbit'}
-        </button>
-      </div>
 
       <p className="label" style={{ marginTop: 6 }}>Daily reading</p>
       <h2 className="title" style={{ fontSize: 34, margin: '8px 0 10px' }}>{reading.headline}</h2>

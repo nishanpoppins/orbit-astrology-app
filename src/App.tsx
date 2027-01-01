@@ -122,6 +122,18 @@ export default function App() {
       {tab === 'profile' && (
         <Profile key={sub ?? 'root'} {...props} sub={sub} clearAll={() => { clear(); go('today'); }} />
       )}
+      {!voiceOpen && (
+        <form className="command-bar" onSubmit={(e) => {
+          e.preventDefault();
+          setVoiceOpen(true); setLiveMinimised(false);
+        }}>
+          <input aria-label={state.prefs.language === 'ml' ? 'താരയോട് ചോദിക്കാം' : 'Ask Thara'}
+            placeholder={state.prefs.language === 'ml' ? 'താരയോട് ചോദിക്കാം…' : 'Ask Thara…'} />
+          <button type="button" className="command-btn" aria-label="Camera"
+            onClick={() => { setVoiceOpen(true); setLiveMinimised(false); }}>📷</button>
+          <button type="submit" className="command-btn live" aria-label="Orbit Live">🎙</button>
+        </form>
+      )}
       <nav className="bottomnav" aria-label="Primary">
         {TABS.map(({ id, labelKey, Icon }) => (
           <button key={id} className={`nav-item${tab === id ? ' active' : ''}`}

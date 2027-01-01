@@ -7,7 +7,7 @@
 export type Appearance = 'dark' | 'light' | 'system';
 
 export const darkTokens = {
-  background: '#101010',
+  background: '#131314',
   backgroundSecondary: '#161616',
   surfaceElevated: '#1D1D1D',
   surface: '#21201F',
@@ -24,7 +24,7 @@ export const darkTokens = {
 } as const;
 
 export const lightTokens = {
-  background: '#FAF8F5',
+  background: '#FFFFFF',
   backgroundSecondary: '#F3EBE1',
   surfaceElevated: '#FFFDF9',
   surface: '#F3EBE1',

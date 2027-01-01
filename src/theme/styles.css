@@ -316,3 +316,107 @@ select.input{font-size:16px}
 .live-dot.speaking{background:#E9BD79}
 .live-dot.muted,.live-dot.onHold{background:#888;animation:none}
 @keyframes livepulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.5);opacity:1}}
+
+/* ===== Gemini-inspired redesign (Material 3 Expressive) ===== */
+:root{
+  --bg:#FFFFFF; --ink:#1F1F1F; --muted:#5F6368; --accent:#0B57D0;
+  --accent2:#7B61C9; --surface:#F0F4F9; --divider:#E1E6EE;
+  --btn:#0B57D0; --btn-ink:#FFFFFF; --card:#F0F4F9;
+  --bg2:#F0F4F9; --faint:#80868B; --nav-off:#5F6368;
+  --gold:#7B61C9; --forest:#3E7C5B;
+  --grad:linear-gradient(92deg,#4285F4,#9B72CB 38%,#D96570 68%,#F2A65A);
+  --sans:"Plus Jakarta Sans","Noto Sans Malayalam",Inter,-apple-system,sans-serif;
+  --serif:"Plus Jakarta Sans","Noto Sans Malayalam",Inter,sans-serif;
+}
+[data-dark="true"]{
+  --bg:#131314; --ink:#E3E3E3; --muted:#A8ABAF; --accent:#A8C7FA;
+  --accent2:#C4B5FD; --surface:#1E1F20; --divider:#333537;
+  --btn:#A8C7FA; --btn-ink:#0B2A52; --card:#1E1F20;
+  --bg2:#1E1F20; --faint:#8E918F; --nav-off:#A8ABAF;
+  --gold:#C4B5FD; --forest:#7FB69A;
+}
+body{background:var(--bg)}
+[data-dark="true"] body{background:#0D0E0F;background-image:none}
+.phone{box-shadow:none;overflow-x:clip}
+/* ambient light formations */
+.phone::before{content:"";position:fixed;top:-18vh;left:50%;transform:translateX(-50%);
+  width:130vw;max-width:640px;height:52vh;pointer-events:none;z-index:0;opacity:.5;
+  background:
+    radial-gradient(38% 55% at 22% 30%,rgba(66,133,244,.34),transparent 70%),
+    radial-gradient(34% 50% at 58% 18%,rgba(155,114,203,.32),transparent 70%),
+    radial-gradient(30% 46% at 84% 38%,rgba(217,101,112,.24),transparent 70%);
+  filter:blur(38px);animation:ambientDrift 16s ease-in-out infinite alternate}
+[data-dark="true"] .phone::before{opacity:.42}
+@keyframes ambientDrift{from{transform:translateX(-54%) translateY(0) scale(1)}
+  to{transform:translateX(-46%) translateY(3vh) scale(1.08)}}
+.screen,.bottomnav{position:relative;z-index:1}
+.screen{padding:calc(18px + env(safe-area-inset-top)) 22px 168px;animation:screenIn .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes screenIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
+/* typography */
+.display{font-size:42px;font-weight:500;letter-spacing:-.02em;line-height:1.12}
+.title{font-size:32px;font-weight:500;letter-spacing:-.015em}
+.h2{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.label{letter-spacing:.08em;color:var(--accent)}
+.body{font-size:16.5px;line-height:1.6}
+.gradient-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* M3 components */
+.btn{border-radius:999px;font-weight:600;transition:transform .15s ease,filter .15s ease}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:var(--surface);color:var(--ink)}
+.card,.section{background:transparent}
+.card{border:none;border-radius:26px;background:var(--card);padding:20px}
+.chip{border-radius:999px;background:var(--surface);border:1px solid transparent;
+  padding:10px 16px;font-weight:500;transition:all .18s ease}
+.chip.on{background:var(--accent);color:var(--btn-ink);border-color:transparent}
+.input,.textarea{border-radius:20px;background:var(--surface);border:1.5px solid transparent;
+  padding:15px 18px;transition:border-color .2s ease}
+.input:focus,.textarea:focus{border-color:var(--accent);outline:none}
+.row{border-bottom:1px solid var(--divider)}
+.kv{border-bottom:1px solid var(--divider)}
+.sheet{border-radius:30px 30px 0 0;background:var(--bg2)}
+.sheet::before{content:"";display:block;width:38px;height:4px;border-radius:99px;
+  background:var(--divider);margin:0 auto 14px}
+.toast{border-radius:16px;background:#2D2E30;color:#E3E3E3}
+/* navigation: M3 pill indicator */
+.bottomnav{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(18px);
+  border-top:1px solid var(--divider);padding-bottom:env(safe-area-inset-bottom)}
+.nav-item{border-radius:999px;margin:6px 2px;padding:6px 0 4px;transition:all .22s ease}
+.nav-item.active{color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+/* home greeting + suggestions */
+.gemini-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:8vh}
+.gemini-brand{font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px}
+.gemini-spark{width:20px;height:20px;border-radius:6px;background:var(--grad);
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.hero-greeting{font-size:40px;font-weight:500;letter-spacing:-.02em;line-height:1.16;margin:0}
+.hero-question{font-size:40px;font-weight:500;letter-spacing:-.02em;line-height:1.16;
+  margin:6px 0 0;color:var(--muted)}
+.suggestion-row{display:flex;gap:10px;overflow-x:auto;padding:26px 2px 8px;scrollbar-width:none}
+.suggestion-row::-webkit-scrollbar{display:none}
+.suggestion{flex:none;display:flex;align-items:center;gap:9px;background:var(--surface);
+  border-radius:999px;padding:12px 18px;font-size:14.5px;font-weight:500;transition:transform .15s ease}
+.suggestion:active{transform:scale(.96)}
+.suggestion i{font-style:normal;color:var(--accent)}
+/* floating command bar */
+.command-bar{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(84px + env(safe-area-inset-bottom));z-index:110;
+  width:min(430px,calc(100vw - 28px));display:flex;align-items:center;gap:6px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(20px);
+  border:1px solid var(--divider);border-radius:999px;padding:7px 8px 7px 20px;
+  box-shadow:0 16px 44px rgba(0,0,0,.28)}
+.command-bar input{flex:1;background:none;border:none;outline:none;font-size:16px;color:var(--ink);min-width:0}
+.command-bar input::placeholder{color:var(--muted)}
+.command-btn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  font-size:19px;flex:none;transition:transform .15s ease}
+.command-btn:active{transform:scale(.92)}
+.command-btn.live{background:var(--grad);color:#fff}
+/* jathaka + panels in new palette */
+.jathaka-cell{background:var(--card);border-color:var(--divider)}
+.jathaka-cell .graha{color:var(--accent)}
+.lagna-mark{color:var(--accent2)}
+.voice-card,.live-panel{background:var(--card);border-color:var(--divider);border-radius:26px}
+.voice-timeline i{background:var(--grad)}
+.floating-mic{background:var(--grad);color:#fff;box-shadow:0 12px 32px rgba(123,97,201,.4)}
+.live-screen{background:#0B0C10}
+.live-screen.light{background:#FFFFFF}
+.live-ctl.hold{background:#E3E3E3}
+.live-captions .cap.user{color:#A8C7FA}

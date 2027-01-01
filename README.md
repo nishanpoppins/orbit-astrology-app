@@ -289,3 +289,16 @@ Jathakam photos (confirmation-first; automatic OCR reading arrives
 with a vision provider — nothing is invented). First conversation:
 "നമസ്കാരം, ഞാൻ താര…" — returning users start listening immediately.
 Continuous recognition auto-restarts; no push-to-talk, no send button.
+
+### Gemini-inspired redesign (Material 3 Expressive)
+
+Complete visual redesign preserving all Kerala features: Gemini dark
+palette (#131314 / #1E1F20 / #282A2C, accent #A8C7FA, violet #C4B5FD)
+and light palette (#FFFFFF / #F0F4F9, accent #0B57D0), signature
+blue-violet-pink gradient, Plus Jakarta Sans + Noto Sans Malayalam,
+ambient drifting light formations behind content, Gemini home
+(spark brand top bar, gradient greeting, "ഇന്ന് എന്താണ് അറിയേണ്ടത്?",
+contextual suggestion chips), floating pill command bar (ask Thara,
+camera, gradient Live button) above M3 pill-indicator bottom nav,
+tonal 26px cards, 30px bottom sheets with drag handle, rounded inputs,
+blue-violet Orbit Live fluid field, springy screen transitions.

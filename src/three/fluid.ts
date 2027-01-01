@@ -57,11 +57,11 @@ const FRAG = `
     float crest = smoothstep(0.10, 0.0, abs(d)) * (0.55 + uAmp*0.9);
     float inner = fbm(vec2(uv.x*3.4 - t*0.16, uv.y*2.2 + t*0.12));
 
-    vec3 copper = vec3(0.651,0.310,0.176);
-    vec3 amber  = vec3(0.965,0.604,0.329);
-    vec3 gold   = vec3(0.914,0.741,0.475);
-    vec3 peach  = vec3(1.000,0.745,0.600);
-    vec3 ivory  = vec3(1.000,0.941,0.847);
+    vec3 copper = vec3(0.165,0.310,0.780);
+    vec3 amber  = vec3(0.263,0.522,0.957);
+    vec3 gold   = vec3(0.608,0.447,0.796);
+    vec3 peach  = vec3(0.851,0.396,0.439);
+    vec3 ivory  = vec3(0.950,0.820,0.780);
     vec3 col = mix(copper, amber, smoothstep(0.0,0.45,inner + uv.y));
     col = mix(col, gold, smoothstep(0.45,0.8,inner));
     col = mix(col, peach, crest*0.7);
