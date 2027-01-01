@@ -35,8 +35,9 @@ export function demoState(): OrbitState {
     savedReadings: [],
     prefs: {
       system: 'tropical', houseSystem: 'whole', showDegrees: true, showAspects: true,
-      dark: false, notifications: false, language: 'English', journalLock: false,
+      dark: true, appearance: 'dark', notifications: false, language: 'English', journalLock: false,
       plus: false, plusPlan: null, motion: true, chart3d: true, splash: true,
+      tilt: true, haptics: true, reducedMotion: false,
     },
   };
 }

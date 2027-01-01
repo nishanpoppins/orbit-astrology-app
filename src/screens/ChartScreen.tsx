@@ -90,6 +90,7 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
         <Suspense fallback={<div className="skeleton" style={{ height: 380, marginTop: 10 }} />}>
           <Chart3DView
             motion={state.prefs.motion}
+            dark={state.prefs.dark}
             placements={chart.placements}
             ascendant={chart.ascendant}
             aspects={state.prefs.showAspects ? chart.aspects : []}

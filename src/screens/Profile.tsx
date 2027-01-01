@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { computeChart, formatDegree } from '../services/astro';
+import { resolveDark, type Appearance } from '../theme/theme';
 import { IconCheck, OrbArt, Wordmark } from '../components/art';
 import {
   Face, NavRow, PersonForm, Sheet, SubHeader, ToggleRow,
@@ -15,6 +16,64 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
   const back = () => (page ? setPage(null) : go('today'));
   const chart = computeChart(personBirth(state.me), { system: state.prefs.system });
   const sun = chart.placements[0]; const moon = chart.placements[1];
+
+  if (page === 'appearance') {
+    const p = state.prefs;
+    const setPref = (patch: Partial<typeof p>) => update((s) => { s.prefs = { ...s.prefs, ...patch }; return s; });
+    const options: { id: Appearance; name: string; sub: string; cls: string }[] = [
+      { id: 'dark', name: 'Dark', sub: 'Default', cls: 'mini-dark' },
+      { id: 'light', name: 'Light', sub: 'Warm ivory', cls: 'mini-light' },
+      { id: 'system', name: 'System', sub: 'Follow device', cls: 'mini-system' },
+    ];
+    return (
+      <div className="screen">
+        <SubHeader title="Appearance" onBack={back} />
+        <p className="small muted" style={{ margin: 0 }}>
+          Dark is Orbit's signature. Your choice applies instantly everywhere —
+          screens, glass, splash — and is remembered on this device.
+        </p>
+        <div className="appearance-grid" role="radiogroup" aria-label="Appearance">
+          {options.map((o) => (
+            <button key={o.id} role="radio" aria-checked={p.appearance === o.id}
+              className={`appearance-option${p.appearance === o.id ? ' selected' : ''}`}
+              onClick={() => setPref({ appearance: o.id, dark: resolveDark(o.id) })}>
+              {p.appearance === o.id && <span className="check">✓</span>}
+              <span className={`mini-preview ${o.cls}`} style={{ display: 'block' }}>
+                <span className="mp-date">SATURDAY</span>
+                <span className="mp-title" style={{ display: 'block' }}>Good morning</span>
+                <span className="mp-sphere" style={{ display: 'block' }} />
+                <span className="mp-line" style={{ display: 'block', width: '82%' }} />
+                <span className="mp-line" style={{ display: 'block', width: '58%' }} />
+                <span className="mp-btn" style={{ display: 'block' }} />
+              </span>
+              <span className="name" style={{ display: 'block' }}>{o.name}</span>
+              <span className="sub" style={{ display: 'block' }}>{o.sub}</span>
+            </button>
+          ))}
+        </div>
+        <div className="section" style={{ marginTop: 26 }}>
+          <p className="label">Experience</p>
+          <ToggleRow label="Launch animation" sub="Solar system to your dashboard on open"
+            on={p.splash} onChange={(v) => setPref({ splash: v })} />
+          <ToggleRow label="Interactive 3D effects" sub="Glass responds to touch, idle motion"
+            on={p.motion} onChange={(v) => setPref({ motion: v })} />
+          <ToggleRow label="Device tilt effects" sub="Reflections follow your phone"
+            on={p.tilt} onChange={async (v) => {
+              setPref({ tilt: v });
+              if (v) {
+                const { requestTiltPermission } = await import('../three/core');
+                const ok = await requestTiltPermission();
+                toast(ok ? 'Tilt on' : 'Tilt permission not granted on this device');
+              }
+            }} />
+          <ToggleRow label="Reduced motion" sub="Calm, still interface"
+            on={p.reducedMotion} onChange={(v) => setPref({ reducedMotion: v })} />
+          <ToggleRow label="Haptic feedback" sub="Gentle taps on the glass"
+            on={p.haptics} onChange={(v) => setPref({ haptics: v })} />
+        </div>
+      </div>
+    );
+  }
 
   if (page === 'birth') {
     return (
@@ -184,8 +243,9 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
             }
             setPref({ notifications: v });
           }} />
-        <ToggleRow label="Dark appearance" sub="Warm charcoal, amber highlights"
-          on={p.dark} onChange={(v) => setPref({ dark: v })} />
+        <NavRow label="Appearance"
+          value={p.appearance === 'dark' ? 'Dark' : p.appearance === 'light' ? 'Light' : 'System'}
+          onClick={() => setPage('appearance')} />
         <ToggleRow label="Journal lock" sub="Require unlock to open Journal"
           on={p.journalLock} onChange={(v) => setPref({ journalLock: v })} />
         <ToggleRow label="3D motion & device tilt" sub="Glass responds to touch and tilt"

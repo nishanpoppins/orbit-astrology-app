@@ -72,8 +72,9 @@ export function GlassSun3D({ motion, onTap, onLongPress, variant = 'hero', heigh
   );
 }
 
-export function Chart3DView({ motion, placements, ascendant, aspects, selected, onSelect }: {
+export function Chart3DView({ motion, dark, placements, ascendant, aspects, selected, onSelect }: {
   motion: boolean;
+  dark?: boolean;
   placements: Placement[];
   ascendant: number | null;
   aspects: Aspect[];
@@ -85,7 +86,7 @@ export function Chart3DView({ motion, placements, ascendant, aspects, selected, 
   const key = placements.map((p) => `${p.planet}:${p.longitude.toFixed(2)}`).join('|');
   const { canvasRef, handleRef, failed } = useScene(
     (canvas) => createChart3D(canvas, placements, ascendant, aspects, () => cbRef.current, motion),
-    [key, motion],
+    [key, motion, dark],
   );
   useEffect(() => { handleRef.current?.setSelected?.(selected); }, [selected, handleRef]);
   if (failed) return null; // caller renders the 2D chart instead

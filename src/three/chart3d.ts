@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   AMBER, OrbitScene, attachGestures, clamp, contactShadow, easeOut,
-  glassMaterial, haptic, lerp, textSprite, type SceneHandle,
+  glassMaterial, haptic, isThreeDark, lerp, textSprite, type SceneHandle,
 } from './core';
 import { SIGNS, type Aspect, type Placement } from '../services/astro';
 
@@ -64,8 +64,9 @@ class Chart3DScene extends OrbitScene {
     this.group.add(this.centre);
 
     // concentric orbital rings with measurement ticks
+    const dark = isThreeDark();
     const ringMat = (op: number) => new THREE.LineBasicMaterial({
-      color: 0x8a7a68, transparent: true, opacity: op,
+      color: dark ? 0x9a958e : 0x8a7a68, transparent: true, opacity: op,
     });
     for (const [r, op] of [[RING_R, 0.55], [RING_R - 0.42, 0.3], [1.15, 0.22]] as const) {
       const pts: THREE.Vector3[] = [];
@@ -94,13 +95,13 @@ class Chart3DScene extends OrbitScene {
     // sign labels at true zodiac positions (ascendant at left, CCW)
     SIGNS.forEach((sign, i) => {
       const pos = this.posOf(i * 30 + 15, RING_R - 0.62);
-      const label = textSprite(sign.slice(0, 3), '#8A8178', 0.125);
+      const label = textSprite(sign.slice(0, 3), dark ? '#CFC8BE' : '#8A8178', 0.125);
       label.position.copy(pos);
       this.signLabels.push(label);
       this.group.add(label);
     });
     if (ascendant !== null) {
-      const asc = textSprite('ASC', '#CC4E0B', 0.14, 600);
+      const asc = textSprite('ASC', dark ? '#FF945C' : '#CC4E0B', 0.14, 600);
       asc.position.copy(this.posOf(ascendant, RING_R - 0.32)).add(new THREE.Vector3(0.1, 0.34, 0));
       this.signLabels.push(asc);
       this.group.add(asc);
@@ -120,7 +121,7 @@ class Chart3DScene extends OrbitScene {
       const target = this.posOf(p.longitude, RING_R - 0.42);
       target.z = ((i % 3) - 1) * 0.09;
       mesh.position.set(0, 0, 0);
-      const label = textSprite(GLYPHS[p.planet] ?? p.planet[0], '#4A4238', 0.17);
+      const label = textSprite(GLYPHS[p.planet] ?? p.planet[0], dark ? '#F5F1EB' : '#4A4238', 0.17);
       label.position.copy(target).add(new THREE.Vector3(0, 0.26, 0.05));
       this.planets.set(p.planet, { mesh, mat, target, label });
       this.group.add(mesh, label);
@@ -132,7 +133,7 @@ class Chart3DScene extends OrbitScene {
       if (!pa || !pb) continue;
       const hard = a.type === 'square' || a.type === 'opposition';
       const mat = new THREE.LineBasicMaterial({
-        color: hard ? 0xcc4e0b : 0x8a7a68, transparent: true, opacity: 0,
+        color: hard ? (dark ? 0xff945c : 0xcc4e0b) : (dark ? 0x9a958e : 0x8a7a68), transparent: true, opacity: 0,
       });
       const line = new THREE.Line(
         new THREE.BufferGeometry().setFromPoints([pa.target, pb.target]), mat);

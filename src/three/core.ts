@@ -12,7 +12,8 @@
 import * as THREE from 'three';
 
 export const reducedMotion = () =>
-  typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  reducedMotionOverride
+  || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 export function webglAvailable(): boolean {
   try {
@@ -55,6 +56,30 @@ export const PEACH: GlassPalette = {
   light: new THREE.Color('#FFF0DC'), glow: new THREE.Color('#F8CFA4'),
 };
 
+/* ---------- theme + effect preferences (set from React) ---------- */
+let threeDark = true;
+let tiltEnabled = true;
+let hapticsEnabled = true;
+let reducedMotionOverride = false;
+const darkUniformMaterials = new Set<THREE.ShaderMaterial>();
+export function registerDarkMaterial(mat: THREE.ShaderMaterial) {
+  if (mat.uniforms.uDark) {
+    mat.uniforms.uDark.value = threeDark ? 1 : 0;
+    darkUniformMaterials.add(mat);
+  }
+  return mat;
+}
+export function setThreeTheme(dark: boolean) {
+  threeDark = dark;
+  for (const mat of darkUniformMaterials) {
+    if (mat.uniforms.uDark) mat.uniforms.uDark.value = dark ? 1 : 0;
+  }
+}
+export function isThreeDark() { return threeDark; }
+export function setTiltEnabled(v: boolean) { tiltEnabled = v; }
+export function setHapticsEnabled(v: boolean) { hapticsEnabled = v; }
+export function setReducedMotionOverride(v: boolean) { reducedMotionOverride = v; }
+
 /* ---------- glass shader material ---------- */
 const VERT = /* glsl */`
   varying vec3 vNormal; varying vec3 vView; varying vec3 vLocal;
@@ -67,7 +92,7 @@ const VERT = /* glsl */`
   }`;
 const FRAG = /* glsl */`
   uniform vec3 uDeep; uniform vec3 uMid; uniform vec3 uLight; uniform vec3 uGlow;
-  uniform float uOpacity; uniform float uPulse; uniform float uDim; uniform float uTime;
+  uniform float uOpacity; uniform float uPulse; uniform float uDim; uniform float uTime; uniform float uDark;
   varying vec3 vNormal; varying vec3 vView; varying vec3 vLocal;
   void main() {
     vec3 N = normalize(vNormal); vec3 V = normalize(vView);
@@ -92,6 +117,10 @@ const FRAG = /* glsl */`
       pow(1.0 - ndv, 2.4),
       pow(1.0 - ndv, 2.8)) * mix(uLight, vec3(1.0), 0.45);
     col = mix(col, rim, fresnel * 0.55);
+    // dark studio: deeper absorption, golden rim, stronger key light
+    col = mix(col, col * vec3(0.82, 0.74, 0.68) + uGlow * 0.10, uDark * 0.65);
+    col += vec3(1.0, 0.72, 0.42) * fresnel * 0.34 * uDark;
+    col += vec3(1.0, 0.96, 0.90) * spec1 * 0.45 * uDark;
     col += uGlow * uPulse * 0.55;
     col = mix(col, col * 0.72 + vec3(0.10), uDim);
     float alpha = uOpacity * (0.86 + 0.14 * fresnel);
@@ -105,14 +134,14 @@ export interface GlassUniforms {
   uDim: { value: number }; uTime: { value: number };
 }
 export function glassMaterial(palette: GlassPalette, opacity = 0.96): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return registerDarkMaterial(new THREE.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, transparent: true,
     uniforms: {
       uDeep: { value: palette.deep.clone() }, uMid: { value: palette.mid.clone() },
       uLight: { value: palette.light.clone() }, uGlow: { value: palette.glow.clone() },
-      uOpacity: { value: opacity }, uPulse: { value: 0 }, uDim: { value: 0 }, uTime: { value: 0 },
+      uOpacity: { value: opacity }, uPulse: { value: 0 }, uDim: { value: 0 }, uTime: { value: 0 }, uDark: { value: 1 },
     } as unknown as Record<string, THREE.IUniform>,
-  });
+  }));
 }
 export function setPalette(mat: THREE.ShaderMaterial, p: GlassPalette, lerp = 1) {
   const u = mat.uniforms as unknown as GlassUniforms;
@@ -122,24 +151,25 @@ export function setPalette(mat: THREE.ShaderMaterial, p: GlassPalette, lerp = 1)
 
 /** Vertically ribbed glass panel (procedural ribs, fades at the base). */
 export function ribbedGlassMaterial(tint: THREE.Color): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+  return registerDarkMaterial(new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { uTint: { value: tint.clone() }, uTime: { value: 0 } },
+    uniforms: { uTint: { value: tint.clone() }, uTime: { value: 0 }, uDark: { value: 1 } },
     vertexShader: /* glsl */`
       varying vec2 vUv;
       void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: /* glsl */`
-      uniform vec3 uTint; uniform float uTime; varying vec2 vUv;
+      uniform vec3 uTint; uniform float uTime; uniform float uDark; varying vec2 vUv;
       void main(){
         float rib = sin(vUv.x * 460.0) * 0.5 + 0.5;
         float ribShade = smoothstep(0.15, 0.95, rib);
         vec3 col = mix(uTint * 0.92, vec3(1.0, 0.99, 0.97), ribShade * 0.75);
+        col = mix(col, mix(vec3(0.10,0.095,0.09), vec3(0.98,0.72,0.45), ribShade * 0.38), uDark);
         float vertical = smoothstep(0.0, 0.55, vUv.y);
         float alpha = (0.16 + ribShade * 0.34) * vertical;
         alpha += smoothstep(0.985, 1.0, vUv.y) * 0.5; // bright top edge line
         gl_FragColor = vec4(col, alpha);
       }`,
-  });
+  }));
 }
 
 /** Soft elliptical contact shadow (canvas radial gradient texture). */
@@ -187,7 +217,7 @@ function startTilt() {
   if (tiltListening) return;
   tiltListening = true;
   window.addEventListener('deviceorientation', (e) => {
-    if (e.gamma === null || e.beta === null) return;
+    if (!tiltEnabled || e.gamma === null || e.beta === null) return;
     tilt.enabled = true;
     // ±24° of physical tilt maps to full deflection; scenes clamp to ~6° visual
     tilt.x = clamp(e.gamma / 24, -1, 1);
@@ -209,7 +239,7 @@ export async function requestTiltPermission(): Promise<boolean> {
 }
 if (typeof window !== 'undefined' && !('ontouchstart' in window)) startTilt();
 
-export const haptic = (ms = 12) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
+export const haptic = (ms = 12) => { if (!hapticsEnabled) return; try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
 
 /* ---------- renderer / scene base with adaptive quality ---------- */
 export interface SceneHandle {

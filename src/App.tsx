@@ -8,6 +8,7 @@ import Journal from './screens/Journal';
 import Profile from './screens/Profile';
 import Onboarding from './screens/Onboarding';
 import { SplashController } from './components/SplashController';
+import { applyTheme } from './theme/theme';
 
 const reducedMotion = () =>
   typeof matchMedia !== 'undefined'
@@ -33,7 +34,7 @@ export default function App() {
   const [splash, setSplash] = useState<{ mode: 'full' | 'short'; key: number } | null>(
     () => (reducedMotion() ? null : { mode: 'full', key: 0 }));
   const hiddenAt = useRef<number | null>(null);
-  const splashEnabled = state ? state.prefs.splash && state.prefs.motion : true;
+  const splashEnabled = state ? state.prefs.splash && state.prefs.motion && !state.prefs.reducedMotion : true;
 
   useEffect(() => {
     if (!splash) document.getElementById('static-splash')?.remove();
@@ -59,9 +60,23 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toastMsg]);
 
+  const appearance = state?.prefs.appearance ?? 'dark';
   useEffect(() => {
-    document.documentElement.dataset.dark = String(state?.prefs.dark ?? false);
-  }, [state?.prefs.dark]);
+    const apply = () => {
+      const dark = applyTheme(appearance);
+      import('./three/core').then((core) => {
+        core.setThreeTheme(dark);
+        core.setTiltEnabled(state?.prefs.tilt ?? true);
+        core.setHapticsEnabled(state?.prefs.haptics ?? true);
+        core.setReducedMotionOverride(state?.prefs.reducedMotion ?? false);
+      }).catch(() => { /* 3D chunk optional */ });
+    };
+    apply();
+    if (appearance !== 'system') return;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [appearance, state?.prefs.tilt, state?.prefs.haptics, state?.prefs.reducedMotion]);
 
   useEffect(() => {
     const onHash = () => {

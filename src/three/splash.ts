@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import {
-  AMBER, OrbitScene, clamp, easeOut, glassMaterial, lerp,
+  AMBER, OrbitScene, clamp, easeOut, glassMaterial, isThreeDark, lerp, registerDarkMaterial,
   ribbedGlassMaterial, type GlassPalette, type SceneHandle,
 } from './core';
 
@@ -58,7 +58,7 @@ const EARTH_VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const EARTH_FRAG = /* glsl */`
-  uniform float uMorph; uniform float uOpacity; uniform float uTime;
+  uniform float uMorph; uniform float uOpacity; uniform float uTime; uniform float uDark;
   varying vec3 vNormal; varying vec3 vView; varying vec3 vLocal;
   float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
   float noise(vec3 p){
@@ -90,6 +90,8 @@ const EARTH_FRAG = /* glsl */`
     float spec = pow(max(dot(reflect(-L, N), V), 0.0), 70.0);
     earth += vec3(1.0,0.98,0.94) * spec * 0.5;
     earth = mix(earth, vec3(0.72,0.82,0.88), fresnel * 0.55);
+    earth *= mix(1.0, 0.82, uDark);
+    earth += vec3(1.0,0.85,0.65) * fresnel * 0.18 * uDark;
     // morph into warm amber glass (continents dissolve)
     float g = clamp(N.y * 0.5 + 0.62, 0.0, 1.0);
     vec3 amber = mix(vec3(0.73,0.31,0.07), vec3(0.91,0.52,0.24), smoothstep(0.05,0.72,g));
@@ -166,7 +168,7 @@ class SplashScene extends OrbitScene {
       }
       const line = new THREE.LineLoop(
         new THREE.BufferGeometry().setFromPoints(pts),
-        new THREE.LineBasicMaterial({ color: 0xB8A284, transparent: true, opacity: 0.34 }));
+        new THREE.LineBasicMaterial({ color: isThreeDark() ? 0x5A5A58 : 0xB8A284, transparent: true, opacity: 0.34 }));
       this.orbitLines.push(line);
       this.system.add(line);
 
@@ -188,10 +190,10 @@ class SplashScene extends OrbitScene {
     }
 
     // Earth — procedural continents, clouds, atmosphere
-    this.earthMat = new THREE.ShaderMaterial({
+    this.earthMat = registerDarkMaterial(new THREE.ShaderMaterial({
       vertexShader: EARTH_VERT, fragmentShader: EARTH_FRAG, transparent: true,
-      uniforms: { uMorph: { value: 0 }, uOpacity: { value: 1 }, uTime: { value: 0 } },
-    });
+      uniforms: { uMorph: { value: 0 }, uOpacity: { value: 1 }, uTime: { value: 0 }, uDark: { value: 1 } },
+    }));
     this.earth = new THREE.Mesh(new THREE.SphereGeometry(0.16, 64, 48), this.earthMat);
     this.cloudMat = new THREE.ShaderMaterial({
       vertexShader: EARTH_VERT, fragmentShader: CLOUD_FRAG, transparent: true, depthWrite: false,

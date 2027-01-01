@@ -7,10 +7,39 @@
   --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 [data-dark="true"]{
-  --bg:#1C1917; --ink:#F2EBE3; --muted:#A79E94; --accent:#E87B3F;
-  --accent2:#F4A261; --surface:#2A2521; --divider:#3A332E;
-  --btn:#F2EBE3; --btn-ink:#1C1917; --card:#24201D;
+  --bg:#101010; --ink:#F5F1EB; --muted:#AAA6A1; --accent:#FF945C;
+  --accent2:#FFC19B; --surface:#21201F; --divider:#303030;
+  --btn:#F5F1EB; --btn-ink:#111111; --card:#1D1D1D;
+  --bg2:#161616; --faint:#88847F; --nav-off:#969696;
 }
+:root{--bg2:#F3EBE1;--faint:#77736E;--nav-off:#77736E;color-scheme:light}
+[data-dark="true"]{color-scheme:dark}
+body,.phone,.bottomnav,.card,.sheet,.btn,.chip,.input,.textarea,.splash{
+  transition:background-color .4s ease,color .4s ease,border-color .4s ease}
+[data-dark="true"] body{background:#0B0B0B;background-image:radial-gradient(900px 600px at 20% 0%,#1A1713,transparent),radial-gradient(800px 600px at 90% 100%,#171310,transparent)}
+.nav-item{color:var(--nav-off)} .nav-item.active{color:var(--accent)}
+[data-dark="true"] .thumb svg{filter:brightness(.85) saturate(1.1)}
+.splash{background:var(--bg)} .splash-wordmark{color:var(--ink)}
+/* Appearance picker */
+.appearance-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0 8px}
+.appearance-option{border:1px solid var(--divider);border-radius:18px;padding:10px 10px 12px;
+  text-align:center;background:var(--card);position:relative;transition:border-color .3s ease}
+.appearance-option.selected{border:1.5px solid var(--accent)}
+.appearance-option .check{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;
+  background:var(--accent);color:#111;display:grid;place-items:center;font-size:12px;font-weight:700}
+.appearance-option .name{font-size:14px;font-weight:600;margin-top:10px}
+.appearance-option .sub{font-size:11px;color:var(--muted)}
+.mini-preview{border-radius:12px;height:118px;padding:10px;text-align:left;overflow:hidden}
+.mini-preview .mp-date{font-size:7px;letter-spacing:.1em;opacity:.6}
+.mini-preview .mp-title{font-family:var(--serif);font-size:15px;line-height:1.1;margin:3px 0 7px}
+.mini-preview .mp-sphere{width:34px;height:34px;border-radius:50%;margin:2px 0 7px;
+  background:radial-gradient(circle at 35% 30%,#FBE3BC,#F0A04E 55%,#C45F16)}
+.mini-preview .mp-line{height:4px;border-radius:2px;margin:4px 0;opacity:.35}
+.mini-preview .mp-btn{height:14px;width:52px;border-radius:999px;margin-top:7px}
+.mini-dark{background:#101010;color:#F5F1EB}.mini-dark .mp-line{background:#F5F1EB}.mini-dark .mp-btn{background:#F5F1EB}
+.mini-light{background:#FAF8F5;color:#191815}.mini-light .mp-line{background:#191815}.mini-light .mp-btn{background:#171512}
+.mini-system{background:linear-gradient(90deg,#101010 50%,#FAF8F5 50%);color:#F5F1EB}
+.mini-system .mp-line{background:#888}.mini-system .mp-btn{background:linear-gradient(90deg,#F5F1EB 50%,#171512 50%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
@@ -79,7 +108,7 @@ input,textarea,select{font-family:inherit;color:inherit}
   padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:40;
 }
 .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 2px;
-  font-size:11.5px;font-weight:500;color:var(--ink);opacity:.75;min-height:52px}
+  font-size:11.5px;font-weight:500;color:var(--nav-off);min-height:52px}
 .nav-item.active{color:var(--accent);opacity:1}
 .nav-item:active{transform:scale(.94)}
 
@@ -118,6 +147,7 @@ select.input{font-size:16px}
 .day{width:42px;height:42px;margin:0 auto;border-radius:50%;display:grid;place-items:center;font-size:15px;position:relative}
 .day.today{border:1px solid var(--accent);color:var(--accent)}
 .day.selected{background:var(--accent);color:#fff;border:none}
+[data-dark="true"] .day.selected{color:#111}
 .day .dot{position:absolute;bottom:4px;width:4px;height:4px;border-radius:50%;background:var(--accent2)}
 .day.selected .dot{background:#fff}
 .thumb{width:56px;height:56px;border-radius:16px;flex:none;overflow:hidden;background:var(--surface)}
@@ -175,7 +205,7 @@ select.input{font-size:16px}
 .scene3d canvas:active{cursor:grabbing}
 
 /* Cinematic launch splash */
-.splash{position:fixed;inset:0;z-index:150;background:#FAF8F5;overflow:hidden;
+.splash{position:fixed;inset:0;z-index:150;background:var(--bg);overflow:hidden;
   transition:opacity .42s ease;cursor:pointer}
 .splash.leaving{opacity:0;pointer-events:none}
 .splash-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}

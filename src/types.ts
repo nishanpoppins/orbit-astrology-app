@@ -34,7 +34,8 @@ export interface Preferences {
   houseSystem: HouseSystem;
   showDegrees: boolean;
   showAspects: boolean;
-  dark: boolean;
+  dark: boolean;         // resolved appearance (kept in sync)
+  appearance: 'dark' | 'light' | 'system';
   notifications: boolean;
   language: string;
   journalLock: boolean;
@@ -43,6 +44,9 @@ export interface Preferences {
   motion: boolean;       // 3D idle motion + device tilt
   chart3d: boolean;      // interactive 3D chart vs minimal 2D
   splash: boolean;       // cinematic launch animation
+  tilt: boolean;         // device tilt effects
+  haptics: boolean;      // haptic feedback
+  reducedMotion: boolean; // force reduced motion
 }
 
 export interface OrbitState {

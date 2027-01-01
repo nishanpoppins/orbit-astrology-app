@@ -197,3 +197,21 @@ screen; tab switches never replay it. Profile settings include a
 splash in `index.html` matches the first frame while the scene loads,
 and any WebGL failure fades straight into the app. `?splashFreeze=2.95`
 freezes the timeline for screenshot QA.
+
+### Appearance — dark signature theme
+
+Dark is Orbit's primary/default appearance for every new installation
+(deep charcoal `#101010`, warm ivory `#F5F1EB`, amber `#FF945C`), with
+the original warm ivory design preserved as the Light option and a
+System option that follows the device only when explicitly selected.
+Profile → Appearance shows miniature previews of each theme with an
+amber outline + checkmark on the selected one, plus launch animation,
+interactive 3D, device tilt, reduced motion and haptic preferences.
+Switching is instant (~400ms colour interpolation, same screen/scroll),
+updates the status-bar theme colour, and re-lights every Three.js
+scene (dark studio glass: deeper absorption, golden rim, stronger key
+light; graphite orbit paths; silver chart rings with ivory labels).
+The choice persists locally, is restored before first paint (inline
+script in `index.html`, no white flash), and drives the splash,
+onboarding, sheets and offline launches. Semantic tokens live in
+`src/theme/theme.ts` and mirror the CSS variables in `styles.css`.

@@ -112,7 +112,7 @@ export function OrbArt({ seed = 0, small = false }: { seed?: number; small?: boo
           <stop offset="100%" stopColor={deep} />
         </radialGradient>
       </defs>
-      <rect width="120" height="120" fill="#F3EBE1" />
+      <rect width="120" height="120" fill="transparent" />
       <circle cx="60" cy="62" r="38" fill={`url(#${id})`} opacity=".94" />
       <ellipse cx="46" cy="42" rx="14" ry="8" fill="#fff" opacity=".55" transform="rotate(-24 46 42)" />
       <path d="M14 88 A52 52 0 0 1 106 40" fill="none" stroke="#CC4E0B" strokeOpacity=".45" strokeWidth="1.4" />
