@@ -1,0 +1,186 @@
+import { useMemo, useState } from 'react';
+import { computeChart, formatDegree, transitsAt } from '../services/astro';
+import { dailyReading, placementText } from '../services/interpret';
+import { HeroArt, IconArrow, IconHeart, IconShare, atmosphereNow } from '../components/art';
+import { Face, Sheet, SubHeader, fmtDate, personBirth, type ScreenProps } from './common';
+import { uid } from '../store';
+
+export default function Today({ state, update, toast, go }: ScreenProps) {
+  const [offset, setOffset] = useState(0); // reading day offset
+  const [detail, setDetail] = useState(false);
+  const [moonOpen, setMoonOpen] = useState(false);
+  const chart = useMemo(
+    () => computeChart(personBirth(state.me), { system: state.prefs.system, houseSystem: state.prefs.houseSystem }),
+    [state.me, state.prefs.system, state.prefs.houseSystem],
+  );
+  const now = new Date();
+  const readingDate = new Date(now); readingDate.setDate(now.getDate() + offset);
+  const reading = useMemo(
+    () => dailyReading(chart, readingDate, state.me.name),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chart, offset, state.me.name],
+  );
+  const tomorrow = useMemo(
+    () => dailyReading(chart, new Date(now.getTime() + 864e5), state.me.name),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [chart],
+  );
+  const transits = transitsAt(now, state.prefs.system);
+  const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+  const saved = state.savedReadings.includes(reading.dateKey);
+
+  const share = async () => {
+    const text = `Orbit — ${reading.headline}\n${reading.summary}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Orbit daily reading', text });
+      else { await navigator.clipboard.writeText(text); toast('Reading copied to clipboard'); }
+    } catch { /* user cancelled */ }
+  };
+
+  if (detail) {
+    return (
+      <div className="screen">
+        <SubHeader title="Daily reading" onBack={() => setDetail(false)} />
+        <p className="label">{fmtDate(readingDate)}</p>
+        <h1 className="title" style={{ margin: '10px 0 14px' }}>{reading.headline}</h1>
+        <p className="body muted">{reading.summary}</p>
+        <div className="hero" style={{ margin: '18px -24px 6px' }}>
+          <HeroArt atmosphere={atmosphereNow(readingDate)} />
+        </div>
+        {reading.body.map((para, i) => <p key={i} className="body">{para}</p>)}
+        <div className="section">
+          <p className="label">Key transits</p>
+          {reading.keyTransits.length === 0 && <p className="body muted">No tight transits today — a quiet sky.</p>}
+          {reading.keyTransits.map((t, i) => (
+            <div className="kv" key={i}>
+              <span>{t.a} {t.type} natal {t.b}</span>
+              <span className="muted">orb {t.orb}°</span>
+            </div>
+          ))}
+          <div className="kv"><span>Moon</span><span className="muted">{reading.moonSign} · {reading.moonPhaseName}</span></div>
+        </div>
+        <div className="section">
+          <p className="label">Reflect</p>
+          <p className="h2" style={{ margin: '10px 0 18px' }}>{reading.prompt}</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button className="btn" onClick={() => {
+              update((s) => {
+                s.savedReadings = saved
+                  ? s.savedReadings.filter((d) => d !== reading.dateKey)
+                  : [...s.savedReadings, reading.dateKey];
+                return s;
+              });
+              toast(saved ? 'Removed from saved readings' : 'Reading saved');
+            }}>
+              <IconHeart size={18} filled={saved} /> {saved ? 'Saved' : 'Save reading'}
+            </button>
+            <button className="btn ghost" onClick={share}><IconShare size={18} /> Share</button>
+            <button className="btn ghost" onClick={() => {
+              update((s) => {
+                s.journal.unshift({
+                  id: uid(), title: reading.headline, body: `${reading.prompt}\n\n`,
+                  dateKey: new Date().toISOString().slice(0, 10),
+                  createdAt: Date.now(), updatedAt: Date.now(), mood: 'Calm',
+                  tags: ['daily reading'], favourite: false, linkedReading: reading.dateKey,
+                });
+                return s;
+              });
+              toast('Added to your journal');
+              go('journal');
+            }}>Add to journal</button>
+          </div>
+        </div>
+        <div className="divider" />
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <button className="text-btn" onClick={() => setOffset(offset - 1)}>← Yesterday</button>
+          <button className="text-btn" disabled={offset === 0} onClick={() => setOffset(0)}>Today</button>
+          <button className="text-btn" onClick={() => setOffset(offset + 1)}>Tomorrow →</button>
+        </div>
+        <p className="tiny muted" style={{ marginTop: 24 }}>
+          Calculated from your birth chart and today’s transits, on this device.
+          Astrology here is a tool for reflection, not prediction.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="screen">
+      <div className="toprow">
+        <div>
+          <div className="date-line">{fmtDate(now)}</div>
+          <h1 className="display">{greeting},<br />{state.me.name}</h1>
+        </div>
+        <button onClick={() => go('profile')} aria-label="Profile and settings">
+          <Face person={state.me} size={48} />
+        </button>
+      </div>
+
+      <div className="hero"><HeroArt atmosphere={atmosphereNow(now)} /></div>
+
+      <p className="label" style={{ marginTop: 6 }}>Daily reading</p>
+      <h2 className="title" style={{ fontSize: 34, margin: '8px 0 10px' }}>{reading.headline}</h2>
+      <p className="body" style={{ margin: '0 0 20px', maxWidth: 300 }}>{reading.summary}</p>
+      <button className="btn" onClick={() => setDetail(true)}>Read more <span aria-hidden>↗</span></button>
+
+      <div className="divider" style={{ margin: '30px 0 4px' }} />
+      <button className="row" onClick={() => setMoonOpen(true)}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+          <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
+        </svg>
+        <span className="grow">Moon in {reading.moonSign}</span>
+        <span className="muted small">{reading.moonPhaseName}</span>
+        <IconArrow size={18} />
+      </button>
+
+      <div className="section">
+        <div className="section-head"><h3 className="h2">Today’s influences</h3></div>
+        {reading.focus.map((f) => (
+          <div key={f.label} style={{ padding: '16px 0', borderBottom: '1px solid var(--divider)' }}>
+            <p style={{ margin: '0 0 6px', fontWeight: 500 }}>{f.label}</p>
+            <p className="body muted" style={{ margin: 0 }}>{f.text}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="section">
+        <div className="section-head"><h3 className="h2">Planets today</h3></div>
+        {transits.slice(0, 7).map((p) => (
+          <div className="kv" key={p.planet}>
+            <span>{p.planet}{p.retrograde ? ' ℞' : ''}</span>
+            <span className="muted">{formatDegree(p.longitude)}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="section card">
+        <p className="label">Tomorrow</p>
+        <h3 className="h2" style={{ margin: '8px 0' }}>{tomorrow.headline}</h3>
+        <p className="body muted" style={{ margin: 0 }}>{tomorrow.summary}</p>
+      </div>
+
+      <div className="section">
+        <div className="section-head"><h3 className="h2">Your week</h3></div>
+        <p className="body muted">
+          {state.prefs.plus
+            ? 'Your Orbit Plus weekly overview is prepared from this week’s transits to your chart — the loudest contact sets the theme, the Moon sets the daily weather.'
+            : 'Weekly and monthly overviews are part of Orbit Plus. Your daily reading stays free, always.'}
+        </p>
+        {!state.prefs.plus && (
+          <button className="btn ghost" onClick={() => go('profile', 'plus')}>See Orbit Plus</button>
+        )}
+      </div>
+
+      {moonOpen && (
+        <Sheet title={`Moon in ${reading.moonSign}`} onClose={() => setMoonOpen(false)}>
+          <p className="body">{placementText(transits.find((p) => p.planet === 'Moon')!)}</p>
+          <p className="body muted">
+            Phase: {reading.moonPhaseName}. The Moon changes sign roughly every two and a half days,
+            so this is weather, not climate — notice it, don’t obey it.
+          </p>
+          <button className="btn wide" onClick={() => setMoonOpen(false)}>Done</button>
+        </Sheet>
+      )}
+    </div>
+  );
+}

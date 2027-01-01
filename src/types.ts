@@ -1,0 +1,59 @@
+import type { HouseSystem, ZodiacSystem } from './services/astro';
+
+export interface Person {
+  id: string;
+  name: string;
+  relationship: 'Partner' | 'Friend' | 'Family' | 'Colleague' | 'Self';
+  date: string;          // yyyy-mm-dd
+  time: string | null;   // HH:mm or unknown
+  place: string;
+  latitude: number;
+  longitude: number;
+  timeZone: string;
+  photo?: string;        // data URL, stored locally only
+  color: string;         // avatar disc colour
+}
+
+export interface JournalEntry {
+  id: string;
+  title: string;
+  body: string;
+  dateKey: string;       // yyyy-mm-dd
+  createdAt: number;
+  updatedAt: number;
+  mood: string;
+  tags: string[];
+  favourite: boolean;
+  photo?: string;
+  linkedReading?: string;
+}
+
+export interface Preferences {
+  system: ZodiacSystem;
+  houseSystem: HouseSystem;
+  showDegrees: boolean;
+  showAspects: boolean;
+  dark: boolean;
+  notifications: boolean;
+  language: string;
+  journalLock: boolean;
+  plus: boolean;
+  plusPlan: 'monthly' | 'annual' | null;
+}
+
+export interface OrbitState {
+  onboarded: boolean;
+  me: Person;
+  email: string;
+  interests: string[];
+  people: Person[];
+  journal: JournalEntry[];
+  savedReadings: string[];
+  prefs: Preferences;
+}
+
+export const MOODS = ['Calm', 'Bright', 'Tender', 'Tired', 'Restless', 'Grateful', 'Heavy', 'Clear'];
+export const INTERESTS = [
+  'Understanding myself', 'Relationships', 'Career',
+  'Personal growth', 'Emotional wellbeing', 'Daily guidance',
+];
