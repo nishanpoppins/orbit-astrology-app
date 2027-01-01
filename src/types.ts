@@ -12,6 +12,7 @@ export interface Person {
   timeZone: string;
   photo?: string;        // data URL, stored locally only
   color: string;         // avatar disc colour
+  janmaNakshatra?: number | null; // manually known birth star (0-26)
 }
 
 export interface JournalEntry {
@@ -37,7 +38,7 @@ export interface Preferences {
   dark: boolean;         // resolved appearance (kept in sync)
   appearance: 'dark' | 'light' | 'system';
   notifications: boolean;
-  language: string;
+  language: 'ml' | 'en';
   journalLock: boolean;
   plus: boolean;
   plusPlan: 'monthly' | 'annual' | null;
@@ -47,6 +48,7 @@ export interface Preferences {
   tilt: boolean;         // device tilt effects
   haptics: boolean;      // haptic feedback
   reducedMotion: boolean; // force reduced motion
+  currentPlace: { name: string; latitude: number; longitude: number; timeZone: string } | null;
 }
 
 export interface OrbitState {

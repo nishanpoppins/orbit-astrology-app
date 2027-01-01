@@ -9,6 +9,7 @@
  * textures), in Orbit's muted blue / sage / amber palette.
  */
 import * as THREE from 'three';
+import { KERALA_OUTLINE } from '../services/kerala';
 import {
   AMBER, OrbitScene, clamp, easeOut, glassMaterial, isThreeDark, lerp, registerDarkMaterial,
   ribbedGlassMaterial, type GlassPalette, type SceneHandle,
@@ -137,6 +138,7 @@ class SplashScene extends OrbitScene {
   private cloudMat: THREE.ShaderMaterial;
   private marker: THREE.Mesh | null = null;
   private ripple: THREE.Mesh | null = null;
+  private keralaOutline: THREE.LineLoop | null = null;
   private ribbed: THREE.Mesh;
   private cameraCurve: THREE.CatmullRomCurve3;
   private earthStart: THREE.Vector3;
@@ -203,8 +205,9 @@ class SplashScene extends OrbitScene {
     this.earth.add(this.clouds);
     this.system.add(this.earth);
 
-    if (opts.birth) {
-      const { lat, lon } = opts.birth;
+    {
+      // new users: Earth rotates to Kerala, outline highlighted
+      const { lat, lon } = opts.birth ?? { lat: 10.85, lon: 76.27 };
       const phi = ((90 - lat) * Math.PI) / 180;
       const theta = ((lon + 180) * Math.PI) / 180;
       const dir = new THREE.Vector3(
@@ -222,6 +225,17 @@ class SplashScene extends OrbitScene {
       this.ripple.position.copy(dir).multiplyScalar(0.165);
       this.ripple.lookAt(dir.clone().multiplyScalar(2));
       this.earth.add(this.marker, this.ripple);
+      const outlinePts = KERALA_OUTLINE.map(([la, lo]) => {
+        const phi = ((90 - la) * Math.PI) / 180;
+        const theta = ((lo + 180) * Math.PI) / 180;
+        return new THREE.Vector3(
+          -Math.sin(phi) * Math.cos(theta), Math.cos(phi), Math.sin(phi) * Math.sin(theta),
+        ).multiplyScalar(0.164);
+      });
+      this.keralaOutline = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(outlinePts),
+        new THREE.LineBasicMaterial({ color: 0xF29B58, transparent: true, opacity: 0 }));
+      this.earth.add(this.keralaOutline);
       // rotate Earth so the birthplace faces the camera
       this.earthYawTarget = (-lon * Math.PI) / 180 - Math.PI / 2;
     }
@@ -322,6 +336,10 @@ class SplashScene extends OrbitScene {
       this.ripple.scale.setScalar(1 + Math.max(0, rippleT) * 1.6);
       (this.ripple.material as THREE.MeshBasicMaterial).opacity =
         markerIn * (1 - Math.max(0, rippleT)) * 0.55;
+      if (this.keralaOutline) {
+        (this.keralaOutline.material as THREE.LineBasicMaterial).opacity =
+          phase(time, 2.55, 3.0) * (1 - morph) * 0.95;
+      }
     }
 
     // ribbed panel rises to meet the sphere

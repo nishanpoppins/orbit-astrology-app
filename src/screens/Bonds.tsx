@@ -5,6 +5,8 @@ import { DiscsArt, IconPlus } from '../components/art';
 import { PersonForm, Sheet, personBirth, type ScreenProps } from './common';
 import { demoPerson, uid } from '../store';
 import type { Person } from '../types';
+import { NAKSHATRAS, nakshatraOf, porutham } from '../services/kerala';
+import { t } from '../i18n';
 
 const Bonds3DView = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.Bonds3DView })));
@@ -21,6 +23,9 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
   const [editing, setEditing] = useState<Person | null>(null);
   const [openSection, setOpenSection] = useState<string | null>(null);
   const [discInfo, setDiscInfo] = useState<'me' | 'them' | 'shared' | null>(null);
+  const [mode, setMode] = useState<'nakshatra' | 'jathaka'>('nakshatra');
+  const lang = state.prefs.language;
+  const ml = lang === 'ml';
 
   const person = state.people.find((p) => p.id === selectedId) ?? state.people[0] ?? null;
   const bondData = useMemo(() => {
@@ -42,7 +47,7 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
   return (
     <div className="screen">
       <div className="toprow" style={{ alignItems: 'center' }}>
-        <h1 className="title">Bonds</h1>
+        <h1 className="title">{t(lang, 'porutham')}</h1>
         <button className="icon-btn" aria-label="Add a person" onClick={() => {
           if (freeLimit) { toast('Free plan includes one bond — Orbit Plus is unlimited'); go('profile', 'plus'); }
           else setAdding(true);
@@ -97,6 +102,7 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
                 {person.relationship} · born {new Date(`${person.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
                 {person.time ? '' : ' · birth time unknown, houses qualified'}
               </p>
+              <PoruthamSection state={state} person={person} mode={mode} setMode={setMode} />
               <div style={{ marginTop: 10 }}>
                 {bond.sections.map((s) => (
                   <button className="row" key={s.label} onClick={() => setOpenSection(s.label)}>
@@ -192,6 +198,81 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
           <button className="btn wide" onClick={() => setOpenSection(null)}>Done</button>
         </Sheet>
       )}
+    </div>
+  );
+}
+
+
+function PoruthamSection({ state, person, mode, setMode }: {
+  state: ScreenProps['state']; person: Person;
+  mode: 'nakshatra' | 'jathaka'; setMode: (m: 'nakshatra' | 'jathaka') => void;
+}) {
+  const lang = state.prefs.language;
+  const ml = lang === 'ml';
+  const mine = computeChart(personBirth(state.me), { system: 'sidereal' });
+  const theirs = computeChart(personBirth(person), { system: 'sidereal' });
+  const moonOf = (c: typeof mine) => c.placements.find((p) => p.planet === 'Moon')!;
+  const aIdx = state.me.janmaNakshatra ?? nakshatraOf(moonOf(mine).longitude).index;
+  const bIdx = person.janmaNakshatra ?? nakshatraOf(moonOf(theirs).longitude).index;
+  const factors = porutham(aIdx, bIdx);
+  const good = factors.filter((f) => f.status === 'good').length;
+  const marsHouse = (c: typeof mine) =>
+    c.placements.find((p) => p.planet === 'Mars')?.house ?? null;
+  const statusMark = { good: '✓', mid: '–', caution: '!' } as const;
+  const statusColor = {
+    good: 'var(--forest)', mid: 'var(--muted)', caution: 'var(--accent)',
+  } as const;
+  return (
+    <div className="section" style={{ marginTop: 26 }}>
+      <div className="chip-row" role="group" aria-label="Porutham mode">
+        <button className={`chip${mode === 'nakshatra' ? ' on' : ''}`}
+          onClick={() => setMode('nakshatra')}>
+          {ml ? 'നക്ഷത്രപ്പൊരുത്തം' : 'Nakshatra Porutham'}
+        </button>
+        <button className={`chip${mode === 'jathaka' ? ' on' : ''}`}
+          onClick={() => setMode('jathaka')}>
+          {ml ? 'ജാതകപ്പൊരുത്തം' : 'Jathaka Porutham'}
+        </button>
+      </div>
+      <p className="body" style={{ marginTop: 16 }}>
+        {ml ? NAKSHATRAS[aIdx].ml : NAKSHATRAS[aIdx].en}
+        {' · '}
+        {ml ? NAKSHATRAS[bIdx].ml : NAKSHATRAS[bIdx].en}
+        <span className="muted small">
+          {' — '}{ml ? `10-ൽ ${good} ഘടകങ്ങൾ അനുകൂലം` : `${good} of 10 factors favourable`}
+        </span>
+      </p>
+      {factors.map((f) => (
+        <div key={f.en} style={{ padding: '13px 0', borderBottom: '1px solid var(--divider)' }}>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
+            <span style={{ color: statusColor[f.status], fontWeight: 700, width: 16 }}>
+              {statusMark[f.status]}
+            </span>
+            <span style={{ fontWeight: 500 }}>{ml ? f.ml : f.en}</span>
+          </div>
+          <p className="small muted" style={{ margin: '4px 0 0 26px' }}>
+            {ml ? f.noteMl : f.noteEn}
+          </p>
+        </div>
+      ))}
+      {mode === 'jathaka' && (
+        <div style={{ marginTop: 16 }}>
+          <div className="kv">
+            <span className="muted">{ml ? 'ചൊവ്വാദോഷം (ചൊവ്വയുടെ ഭാവം)' : 'Chovva Dosham (Mars house)'}</span>
+            <span>{marsHouse(mine) ?? '—'} · {marsHouse(theirs) ?? '—'}</span>
+          </div>
+          <p className="small muted">
+            {ml
+              ? 'പാപസാമ്യവും ദശാസന്ധിയും പ്രാദേശിക രീതികൾ അനുസരിച്ച് വ്യത്യാസപ്പെടാം; വിശദമായ ജാതക പരിശോധനയ്ക്ക് യോഗ്യനായ ജ്യോതിഷിയെ സമീപിക്കുക.'
+              : 'Papasamyam and Dasha Sandhi vary by regional method; consult a qualified Jyothishi for a full chart review.'}
+          </p>
+        </div>
+      )}
+      <p className="tiny muted" style={{ marginTop: 14 }}>
+        {ml
+          ? 'പരമ്പരാഗത പൊരുത്തം ഒരു സൂചന മാത്രമാണ് — ബന്ധത്തിന്റെ വിജയം ഇത് തീരുമാനിക്കുന്നില്ല.'
+          : 'Traditional matching is one lens only — it never decides whether a relationship succeeds.'}
+      </p>
     </div>
   );
 }

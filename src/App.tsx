@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOrbitState } from './store';
-import { IconBonds, IconChart, IconJournal, IconSun } from './components/art';
+import { IconBonds, IconJathakam, IconPanchangam, IconSun } from './components/art';
+import { t } from './i18n';
+import PanchangamScreen from './screens/Kerala';
 import Today from './screens/Today';
 import ChartScreen from './screens/ChartScreen';
 import Bonds from './screens/Bonds';
@@ -14,19 +16,19 @@ const reducedMotion = () =>
   typeof matchMedia !== 'undefined'
   && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-type Tab = 'today' | 'chart' | 'bonds' | 'journal' | 'profile';
-const TABS: { id: Tab; label: string; Icon: (p: { size?: number }) => JSX.Element }[] = [
-  { id: 'today', label: 'Today', Icon: IconSun },
-  { id: 'chart', label: 'Chart', Icon: IconChart },
-  { id: 'bonds', label: 'Bonds', Icon: IconBonds },
-  { id: 'journal', label: 'Journal', Icon: IconJournal },
+type Tab = 'today' | 'chart' | 'bonds' | 'journal' | 'profile' | 'panchangam';
+const TABS: { id: Tab; labelKey: 'today' | 'jathakam' | 'porutham' | 'panchangam'; Icon: (p: { size?: number }) => JSX.Element }[] = [
+  { id: 'today', labelKey: 'today', Icon: IconSun },
+  { id: 'chart', labelKey: 'jathakam', Icon: IconJathakam },
+  { id: 'bonds', labelKey: 'porutham', Icon: IconBonds },
+  { id: 'panchangam', labelKey: 'panchangam', Icon: IconPanchangam },
 ];
 
 export default function App() {
   const { state, setState, update, clear } = useOrbitState();
   const [tab, setTab] = useState<Tab>(() => {
     const h = location.hash.replace('#/', '') as Tab;
-    return ['today', 'chart', 'bonds', 'journal', 'profile'].includes(h) ? h : 'today';
+    return ['today', 'chart', 'bonds', 'journal', 'profile', 'panchangam'].includes(h) ? h : 'today';
   });
   const [sub, setSub] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -62,6 +64,9 @@ export default function App() {
 
   const appearance = state?.prefs.appearance ?? 'dark';
   useEffect(() => {
+    if (state) document.documentElement.lang = state.prefs.language;
+  }, [state?.prefs.language]);
+  useEffect(() => {
     const apply = () => {
       const dark = applyTheme(appearance);
       import('./three/core').then((core) => {
@@ -81,7 +86,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const h = location.hash.replace('#/', '') as Tab;
-      if (['today', 'chart', 'bonds', 'journal', 'profile'].includes(h)) setTab(h);
+      if (['today', 'chart', 'bonds', 'journal', 'profile', 'panchangam'].includes(h)) setTab(h);
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
@@ -115,16 +120,17 @@ export default function App() {
       {tab === 'chart' && <div key="chart" className="screen-enter"><ChartScreen {...props} /></div>}
       {tab === 'bonds' && <div key="bonds" className="screen-enter"><Bonds {...props} /></div>}
       {tab === 'journal' && <div key="journal" className="screen-enter"><Journal {...props} /></div>}
+      {tab === 'panchangam' && <div key="panchangam" className="screen-enter"><PanchangamScreen {...props} /></div>}
       {tab === 'profile' && (
         <Profile key={sub ?? 'root'} {...props} sub={sub} clearAll={() => { clear(); go('today'); }} />
       )}
       <nav className="bottomnav" aria-label="Primary">
-        {TABS.map(({ id, label, Icon }) => (
+        {TABS.map(({ id, labelKey, Icon }) => (
           <button key={id} className={`nav-item${tab === id ? ' active' : ''}`}
             aria-current={tab === id ? 'page' : undefined}
             onClick={() => go(id)}>
             <Icon size={25} />
-            {label}
+            {t(state.prefs.language, labelKey)}
           </button>
         ))}
       </nav>

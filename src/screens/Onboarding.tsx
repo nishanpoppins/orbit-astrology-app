@@ -1,69 +1,87 @@
+/**
+ * Kerala-first onboarding: language → welcome → name → birth star →
+ * date (Gregorian + Kollavarsham) → time (exact/approx/nazhika/unknown)
+ * → birthplace → current location → interests → generation → reveal →
+ * account. One question per screen, Malayalam or English throughout.
+ */
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { computeChart, signOf } from '../services/astro';
+import { computeChart } from '../services/astro';
 import { cityLabel } from '../services/cities';
-import { HeroArt, OrbArt, Wordmark } from '../components/art';
+import {
+  GRAHAS, NAKSHATRAS, kollavarsham, nakshatraOf, rashiOf, type Lang,
+} from '../services/kerala';
+import { HeroArt, Wordmark } from '../components/art';
 import { CityField, personBirth } from './common';
 import { demoPerson, demoState } from '../store';
 import { INTERESTS, type OrbitState, type Person } from '../types';
 
-const GlassSun3D = lazy(() =>
-  import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
-const Onboarding3DView = lazy(() =>
-  import('../three/Orbit3D').then((m) => ({ default: m.Onboarding3DView })));
+const GlassSun3D = lazy(() => import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
+const Onboarding3DView = lazy(() => import('../three/Orbit3D').then((m) => ({ default: m.Onboarding3DView })));
 
-const LOAD_LINES = [
-  'Finding your planetary positions',
-  'Calculating your birth chart',
-  'Preparing your personal insights',
-];
+const LOAD_LINES = {
+  ml: ['ഗ്രഹനില കണക്കാക്കുന്നു', 'ജന്മനക്ഷത്രം കണ്ടെത്തുന്നു', 'ജന്മരാശി നിർണ്ണയിക്കുന്നു', 'ലഗ്നം കണക്കാക്കുന്നു', 'നിങ്ങളുടെ ജാതകം തയ്യാറാക്കുന്നു'],
+  en: ['Calculating Grahanila', 'Finding your Janmanakshatram', 'Determining Janma Rashi', 'Calculating Lagna', 'Preparing your Jathakam'],
+};
+const INTERESTS_ML = ['ദിവസഫലം', 'ജാതകം', 'വിവാഹപ്പൊരുത്തം', 'തൊഴിൽ', 'വിദ്യാഭ്യാസം', 'സാമ്പത്തികം', 'കുടുംബം', 'പഞ്ചാംഗം', 'ജ്യോതിശ്ശാസ്ത്രം'];
 
 export default function Onboarding({ onDone, toast }: {
   onDone: (s: OrbitState) => void; toast: (m: string) => void;
 }) {
   const [step, setStep] = useState(0);
+  const [lang, setLang] = useState<Lang>('ml');
   const [me, setMe] = useState<Person>(demoPerson({
     name: '', relationship: 'Self', date: '', time: '12:00', place: '', color: '#E8B48C',
   }));
+  const [starChoice, setStarChoice] = useState<'know' | 'find' | 'later' | null>(null);
+  const [starSearch, setStarSearch] = useState('');
+  const [timeMode, setTimeMode] = useState<'exact' | 'approx' | 'unknown' | 'nazhika'>('exact');
+  const [nazhika, setNazhika] = useState('');
+  const [currentPlace, setCurrentPlace] = useState<OrbitState['prefs']['currentPlace']>(null);
   const [interests, setInterests] = useState<string[]>([]);
   const [loadLine, setLoadLine] = useState(0);
   const [email, setEmail] = useState('');
   const set = (p: Partial<Person>) => setMe((x) => ({ ...x, ...p }));
+  const ml = lang === 'ml';
+  const L = (m: string, e: string) => (ml ? m : e);
 
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => {
-    if (step !== 6) return;
+    if (step !== 9) return;
     setLoadLine(0);
-    const t1 = setTimeout(() => setLoadLine(1), 900);
-    const t2 = setTimeout(() => setLoadLine(2), 1800);
-    const t3 = setTimeout(() => setStep(7), 2700);
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    const timers = [1, 2, 3, 4].map((i) => setTimeout(() => setLoadLine(i), i * 620));
+    const done = setTimeout(() => setStep(10), 3200);
+    return () => { timers.forEach(clearTimeout); clearTimeout(done); };
   }, [step]);
 
   const chart = useMemo(() => {
     if (!me.date || !me.place) return null;
-    try { return computeChart(personBirth(me)); } catch { return null; }
+    try { return computeChart(personBirth(me), { system: 'sidereal' }); } catch { return null; }
   }, [me]);
+  const moon = chart?.placements.find((p) => p.planet === 'Moon');
+  const janma = moon ? nakshatraOf(moon.longitude) : null;
 
   const finish = (accountEmail: string) => {
     const base = demoState();
     onDone({
       ...base, onboarded: true, me, email: accountEmail, interests,
       people: [], journal: [], savedReadings: [],
+      prefs: { ...base.prefs, language: lang, system: 'sidereal', currentPlace },
     });
   };
 
   const shell = (children: React.ReactNode, next?: { label: string; disabled?: boolean; action?: () => void }) => (
     <div className="screen" style={{ paddingBottom: 48 }}>
-      {step > 0 && step < 8 && (
-        <div className="progress"><i style={{ width: `${(step / 8) * 100}%` }} /></div>
+      {step > 1 && step < 10 && (
+        <div className="progress"><i style={{ width: `${(step / 11) * 100}%` }} /></div>
       )}
       {children}
       {next && (
         <div style={{ marginTop: 36 }}>
           <button className="btn wide" disabled={next.disabled}
             onClick={next.action ?? (() => setStep(step + 1))}>{next.label}</button>
-          {step > 0 && step < 6 && (
+          {step > 0 && step < 9 && (
             <button className="text-btn" style={{ display: 'block', margin: '6px auto 0' }}
-              onClick={() => setStep(step - 1)}>Back</button>
+              onClick={() => setStep(step - 1)}>{L('തിരികെ', 'Back')}</button>
           )}
         </div>
       )}
@@ -73,88 +91,199 @@ export default function Onboarding({ onDone, toast }: {
   switch (step) {
     case 0:
       return shell(
+        <div style={{ paddingTop: 24, textAlign: 'center' }}>
+          <Wordmark size={30} />
+          <Suspense fallback={<div className="skeleton" style={{ height: 240 }} />}>
+            <Onboarding3DView motion kind="lamp" height={250} />
+          </Suspense>
+          <h1 className="display">നമസ്കാരം</h1>
+          <p className="body muted" style={{ margin: '8px 0 2px' }}>Welcome to Orbit</p>
+          <p className="body">നിങ്ങൾക്ക് ഇഷ്ടമുള്ള ഭാഷ തിരഞ്ഞെടുക്കുക<br />
+            <span className="muted">Choose your preferred language</span></p>
+          <div style={{ display: 'grid', gap: 12, marginTop: 26, textAlign: 'left' }}>
+            {([['ml', 'മലയാളം', 'Malayalam'], ['en', 'English', 'ഇംഗ്ലീഷ്']] as const).map(([id, a, b]) => (
+              <button key={id} className="card" aria-pressed={lang === id}
+                style={{
+                  border: lang === id ? '1.5px solid var(--accent)' : '1px solid var(--divider)',
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                }}
+                onClick={() => setLang(id)}>
+                <span><span className="h2">{a}</span><br /><span className="small muted">{b}</span></span>
+                {lang === id && <span className="gold" style={{ fontSize: 20 }}>✓</span>}
+              </button>
+            ))}
+          </div>
+        </div>,
+        { label: 'തുടരുക / Continue' },
+      );
+    case 1:
+      return shell(
         <div style={{ paddingTop: 30 }}>
           <Wordmark size={34} />
-          <h1 className="display" style={{ margin: '26px 0 6px' }}>A little more<br />understanding.</h1>
+          <h1 className="display" style={{ margin: '26px 0 6px' }}>
+            {ml ? <>നമസ്കാരം<br />നിങ്ങളുടെ നാളും ജാതകവും അറിയാം.</>
+              : <>Welcome.<br />Discover your birth star and horoscope.</>}
+          </h1>
           <div className="hero">
             <Suspense fallback={<HeroArt />}>
               <GlassSun3D motion variant="welcome" height={300} />
             </Suspense>
           </div>
-          <p className="tiny muted" style={{ textAlign: 'center' }}>Touch the glass</p>
-          <p className="body muted">Personal astrology, relationships and reflection — calm, minimal, yours.</p>
+          <p className="body muted">
+            {L('കേരള ജ്യോതിഷവും ആധുനിക ജ്യോതിശ്ശാസ്ത്രവും ഒരുമിച്ച് — ശാന്തമായി, കൃത്യമായി.',
+              'Kerala Jyothisham with modern astronomy — calm and precise.')}
+          </p>
         </div>,
-        { label: 'Get started' },
-      );
-    case 1:
-      return shell(
-        <>
-          <h1 className="title">What should<br />we call you?</h1>
-          <Suspense fallback={null}>
-            <Onboarding3DView motion kind="mini" height={170} />
-          </Suspense>
-          <div className="field">
-            <input className="input" style={{ fontSize: 26 }} value={me.name} autoFocus
-              placeholder="Your name" onChange={(e) => set({ name: e.target.value })} />
-          </div>
-          <button className="text-btn" onClick={() => onDone(demoState())}>
-            I already have an account — explore the demo
-          </button>
-        </>,
-        { label: 'Continue', disabled: !me.name.trim() },
+        { label: L('തുടങ്ങാം', 'Get started') },
       );
     case 2:
       return shell(
         <>
-          <h1 className="title">When were<br />you born?</h1>
+          <h1 className="title">{L('എന്താണ് നിങ്ങളുടെ പേര്?', 'What should we call you?')}</h1>
+          <p className="body muted">{L('നിങ്ങളെ ഞങ്ങൾ എന്ത് വിളിക്കണം?', 'Your preferred name is fine.')}</p>
+          <Suspense fallback={null}><Onboarding3DView motion kind="mini" height={160} /></Suspense>
+          <div className="field">
+            <input className="input" style={{ fontSize: 26 }} value={me.name} autoFocus
+              placeholder={L('പേര് നൽകുക', 'Your name')}
+              onChange={(e) => set({ name: e.target.value })} />
+          </div>
+          <button className="text-btn" onClick={() => {
+            const d = demoState(); d.prefs.language = lang; onDone(d);
+          }}>{L('ഡെമോ കാണാം', 'Explore the demo')}</button>
+        </>,
+        { label: L('തുടരുക', 'Continue'), disabled: !me.name.trim() },
+      );
+    case 3: {
+      const q = starSearch.trim().toLowerCase();
+      const stars = NAKSHATRAS.map((n, i) => ({ n, i })).filter(({ n }) =>
+        !q || n.ml.includes(q) || n.en.toLowerCase().includes(q)
+        || n.sanskrit.toLowerCase().includes(q));
+      return shell(
+        <>
+          <h1 className="title">{L('നിങ്ങളുടെ നാൾ അറിയാമോ?', 'Do you know your birth star?')}</h1>
+          <p className="body muted">
+            {L('ജന്മനക്ഷത്രം അറിയാമെങ്കിൽ തിരഞ്ഞെടുക്കാം. അറിയില്ലെങ്കിൽ ജനനവിവരങ്ങളിൽ നിന്ന് കണക്കാക്കാം.',
+              'Pick it if you know it — otherwise we calculate it from your birth details.')}
+          </p>
+          <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
+            {([['know', L('നാൾ അറിയാം', 'Yes, I know my birth star')],
+              ['find', L('നാൾ അറിയില്ല', 'Help me find it')],
+              ['later', L('പിന്നീട് ചേർക്കാം', 'Add later')]] as const).map(([id, label]) => (
+              <button key={id} className={`chip${starChoice === id ? ' on' : ''}`}
+                style={{ justifyContent: 'center', padding: '14px 20px', fontSize: 15 }}
+                onClick={() => setStarChoice(id)}>{label}</button>
+            ))}
+          </div>
+          {starChoice === 'know' && (
+            <>
+              <div className="field">
+                <input className="input" value={starSearch}
+                  placeholder={L('നക്ഷത്രം തിരയുക — രോഹിണി / Rohini', 'Search — Rohini / രോഹിണി')}
+                  onChange={(e) => setStarSearch(e.target.value)} />
+              </div>
+              <div style={{ maxHeight: 300, overflow: 'auto' }}>
+                {stars.map(({ n, i }) => (
+                  <button key={n.en} className="row" onClick={() => set({ janmaNakshatra: i })}>
+                    <span className="grow">{ml ? n.ml : n.en}
+                      <span className="muted small"> · {ml ? n.en : n.sanskrit}</span></span>
+                    {me.janmaNakshatra === i && <span className="gold">✓</span>}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </>,
+        {
+          label: L('തുടരുക', 'Continue'),
+          disabled: !starChoice || (starChoice === 'know' && me.janmaNakshatra == null),
+        },
+      );
+    }
+    case 4: {
+      const k = me.date ? kollavarsham(new Date(`${me.date}T12:00:00+05:30`)) : null;
+      return shell(
+        <>
+          <h1 className="title">{L('നിങ്ങൾ ജനിച്ചത് എന്നാണ്?', 'When were you born?')}</h1>
           <Suspense fallback={null}>
-            <Onboarding3DView motion kind="date" height={190} dateKey={me.date} />
+            <Onboarding3DView motion kind="date" height={180} dateKey={me.date} />
           </Suspense>
           <div className="field">
+            <label>{L('ഗ്രിഗോറിയൻ കലണ്ടർ', 'Gregorian calendar')}</label>
             <input className="input" type="date" value={me.date}
               max={new Date().toISOString().slice(0, 10)}
               onChange={(e) => set({ date: e.target.value })} />
           </div>
-        </>,
-        { label: 'Continue', disabled: !me.date },
-      );
-    case 3:
-      return shell(
-        <>
-          <h1 className="title">What time<br />were you born?</h1>
-          <Suspense fallback={null}>
-            <Onboarding3DView motion kind="time" height={190}
-              hour={me.time ? Number(me.time.slice(0, 2)) + Number(me.time.slice(3, 5)) / 60 : 12} />
-          </Suspense>
-          <p className="body muted">
-            Birth time sets your rising sign and houses — the part of the chart that changes
-            fastest. Even an approximate time helps; unknown is fine too, Orbit just won’t guess.
-          </p>
-          {me.time !== null ? (
-            <>
-              <div className="field">
-                <input className="input" type="time" value={me.time}
-                  onChange={(e) => set({ time: e.target.value })} />
-              </div>
-              <button className="text-btn" onClick={() => set({ time: null })}>
-                I don’t know my birth time
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="body">No problem — rising sign and houses will be marked as unknown.</p>
-              <button className="text-btn" onClick={() => set({ time: '12:00' })}>Add a time instead</button>
-            </>
+          {k && (
+            <p className="body">
+              <span className="gold">{L('കൊല്ലവർഷം', 'Kollavarsham')}:</span>{' '}
+              {k.year} {ml ? k.month.ml : k.month.en} {k.day}
+            </p>
           )}
         </>,
-        { label: 'Continue' },
+        { label: L('തുടരുക', 'Continue'), disabled: !me.date },
       );
-    case 4:
+    }
+    case 5:
       return shell(
         <>
-          <h1 className="title">Where were<br />you born?</h1>
+          <h1 className="title">{L('ജനിച്ച സമയം അറിയാമോ?', 'Do you know your birth time?')}</h1>
+          <p className="body muted">
+            {L('ലഗ്നവും ജാതകവും കൃത്യമായി കണക്കാക്കാൻ ജനനസമയം സഹായിക്കും.',
+              'Birth time sets Lagna and the chart houses. Unknown is fine — Orbit will not guess.')}
+          </p>
+          <div className="chip-row" style={{ margin: '18px 0' }}>
+            {([['exact', L('കൃത്യസമയം അറിയാം', 'Exact time')],
+              ['approx', L('ഏകദേശ സമയം', 'Approximate')],
+              ['nazhika', L('നാഴികയിൽ', 'In nazhika')],
+              ['unknown', L('സമയം അറിയില്ല', "Don't know")]] as const).map(([id, label]) => (
+              <button key={id} className={`chip${timeMode === id ? ' on' : ''}`}
+                onClick={() => {
+                  setTimeMode(id);
+                  if (id === 'unknown') set({ time: null });
+                  else if (!me.time) set({ time: '12:00' });
+                }}>{label}</button>
+            ))}
+          </div>
+          {(timeMode === 'exact' || timeMode === 'approx') && (
+            <div className="field">
+              <input className="input" type="time" value={me.time ?? '12:00'}
+                onChange={(e) => set({ time: e.target.value })} />
+              {timeMode === 'approx' && (
+                <p className="small muted">{L('ഏകദേശ സമയമായി രേഖപ്പെടുത്തും.',
+                  'Stored as approximate; Lagna may shift near a boundary.')}</p>
+              )}
+            </div>
+          )}
+          {timeMode === 'nazhika' && (
+            <div className="field">
+              <label>{L('സൂര്യോദയം മുതൽ നാഴിക (1 നാഴിക = 24 മിനിറ്റ്)', 'Nazhika from sunrise (1 = 24 min)')}</label>
+              <input className="input" inputMode="decimal" value={nazhika} placeholder="12.5"
+                onChange={(e) => {
+                  setNazhika(e.target.value);
+                  const n = Number(e.target.value);
+                  if (Number.isFinite(n) && n >= 0 && n < 60) {
+                    const mins = 360 + n * 24;
+                    const hh = String(Math.floor(mins / 60) % 24).padStart(2, '0');
+                    const mm = String(Math.round(mins % 60)).padStart(2, '0');
+                    set({ time: `${hh}:${mm}` });
+                  }
+                }} />
+              <p className="small muted">
+                {L('സൂര്യോദയം രാവിലെ 6:00 എന്ന് കണക്കാക്കി മാറ്റുന്നു.',
+                  'Converted from a 06:00 reference sunrise; refine later.')}
+                {me.time ? ` → ${me.time}` : ''}
+              </p>
+            </div>
+          )}
+        </>,
+        { label: L('തുടരുക', 'Continue') },
+      );
+    case 6:
+      return shell(
+        <>
+          <h1 className="title">{L('നിങ്ങൾ ജനിച്ചത് എവിടെയാണ്?', 'Where were you born?')}</h1>
           <Suspense fallback={null}>
-            <Onboarding3DView motion kind="globe" height={230}
+            <Onboarding3DView motion kind="globe" height={220}
               lat={me.place ? me.latitude : undefined}
               lon={me.place ? me.longitude : undefined} />
           </Suspense>
@@ -164,91 +293,126 @@ export default function Onboarding({ onDone, toast }: {
             })} />
           </div>
           {me.place && (
-            <p className="small muted">
-              {me.latitude.toFixed(2)}°, {me.longitude.toFixed(2)}° · {me.timeZone}.
-              Historical timezone offsets are applied automatically.
-            </p>
+            <p className="small muted">{me.latitude.toFixed(2)}°, {me.longitude.toFixed(2)}° · {me.timeZone}</p>
           )}
         </>,
-        { label: 'Continue', disabled: !me.place },
+        { label: L('തുടരുക', 'Continue'), disabled: !me.place },
       );
-    case 5:
+    case 7:
       return shell(
         <>
-          <h1 className="title">What would you<br />like to explore?</h1>
-          <Suspense fallback={null}>
-            <Onboarding3DView motion kind="mini" height={170} />
-          </Suspense>
-          <div className="chip-row" style={{ marginTop: 28 }}>
-            {INTERESTS.map((i) => (
+          <h1 className="title">{L('ഇപ്പോൾ എവിടെയാണ് താമസം?', 'Where do you live now?')}</h1>
+          <p className="body muted">
+            {L('നിങ്ങളുടെ സ്ഥലത്തെ പഞ്ചാംഗവും ഉദയാസ്തമയ സമയങ്ങളും അറിയാൻ.',
+              'For your local Panchangam, sunrise and sunset.')}
+          </p>
+          <button className="btn ghost wide" style={{ margin: '18px 0' }}
+            onClick={() => {
+              setCurrentPlace({
+                name: me.place, latitude: me.latitude,
+                longitude: me.longitude, timeZone: me.timeZone,
+              });
+              setStep(8);
+            }}>{L('ജനനസ്ഥലം തന്നെ', 'Same as birthplace')}</button>
+          <div className="field">
+            <CityField value={currentPlace?.name ?? ''} onPick={(c) => setCurrentPlace({
+              name: cityLabel(c), latitude: c.lat, longitude: c.lon, timeZone: c.tz,
+            })} />
+          </div>
+          <button className="text-btn" onClick={() => { setCurrentPlace(null); setStep(8); }}>
+            {L('ഇപ്പോൾ ഒഴിവാക്കാം', 'Skip for now')}
+          </button>
+        </>,
+        { label: L('തുടരുക', 'Continue'), disabled: !currentPlace },
+      );
+    case 8:
+      return shell(
+        <>
+          <h1 className="title">{L('എന്തൊക്കെയാണ് നിങ്ങൾക്ക് അറിയേണ്ടത്?', 'What would you like to explore?')}</h1>
+          <Suspense fallback={null}><Onboarding3DView motion kind="mini" height={150} /></Suspense>
+          <div className="chip-row" style={{ marginTop: 24 }}>
+            {(ml ? INTERESTS_ML : INTERESTS).map((i) => (
               <button key={i} className={`chip${interests.includes(i) ? ' on' : ''}`}
                 style={{ padding: '13px 20px', fontSize: 15 }}
                 onClick={() => setInterests(interests.includes(i)
-                  ? interests.filter((x) => x !== i) : [...interests, i])}>
-                {i}
-              </button>
+                  ? interests.filter((x) => x !== i) : [...interests, i])}>{i}</button>
             ))}
           </div>
         </>,
-        { label: 'Create my chart', action: () => setStep(6) },
+        { label: L('എന്റെ ജാതകം തയ്യാറാക്കാം', 'Create my Jathakam'), action: () => setStep(9) },
       );
-    case 6:
+    case 9:
       return shell(
         <div style={{ textAlign: 'center', paddingTop: 40 }}>
           <Suspense fallback={<div className="skeleton" style={{ height: 300 }} />}>
             <Onboarding3DView motion kind="generation" height={300}
               placements={chart?.placements ?? []} />
           </Suspense>
-          <h2 className="h2">{LOAD_LINES[loadLine]}…</h2>
-          <p className="small muted">Real positions, calculated on this device.</p>
-        </div>,
-      );
-    case 7: {
-      const sun = chart?.placements.find((p) => p.planet === 'Sun');
-      const moon = chart?.placements.find((p) => p.planet === 'Moon');
-      return shell(
-        <div style={{ paddingTop: 16 }}>
-          <p className="label">Your chart, {me.name}</p>
-          <h1 className="display" style={{ margin: '14px 0 30px' }}>
-            {sun?.sign} Sun,<br />{moon?.sign} Moon
-            {chart?.ascendant !== null && chart ? <>,<br />{signOf(chart.ascendant)} rising</> : ''}
-          </h1>
-          <Suspense fallback={null}>
-            <Onboarding3DView motion kind="bigthree" height={220} />
-          </Suspense>
-          <p className="body muted">
-            {chart?.ascendant === null
-              ? 'Without a birth time there is no rising sign to show — add one later in settings and Orbit will calculate it.'
-              : 'That is the headline. The rest of the chart is the interesting part.'}
+          <h2 className="h2">{LOAD_LINES[lang][loadLine]}…</h2>
+          <p className="small muted">
+            {L('യഥാർത്ഥ ഗ്രഹനില, ഈ ഉപകരണത്തിൽ തന്നെ കണക്കാക്കുന്നു.',
+              'Real positions, calculated on this device.')}
           </p>
         </div>,
-        { label: 'Continue' },
+      );
+    case 10: {
+      const manual = me.janmaNakshatra;
+      const mismatch = manual != null && janma && manual !== janma.index;
+      const lagna = chart?.ascendant != null ? rashiOf(chart.ascendant) : null;
+      const rows: [string, string][] = janma ? [
+        [L('ജന്മനക്ഷത്രം', 'Janmanakshatram'), ml ? janma.nakshatra.ml : janma.nakshatra.en],
+        [L('നക്ഷത്രപാദം', 'Pada'), String(janma.pada)],
+        [L('ജന്മരാശി', 'Janma Rashi'), ml ? rashiOf(moon!.longitude).ml : rashiOf(moon!.longitude).en],
+        ...(lagna ? [[L('ലഗ്നം', 'Lagna'), ml ? lagna.ml : lagna.en] as [string, string]] : []),
+        [L('നക്ഷത്രാധിപൻ', 'Star lord'),
+          ml ? GRAHAS[janma.nakshatra.lord]?.ml ?? janma.nakshatra.lord : janma.nakshatra.lord],
+      ] : [];
+      return shell(
+        <div style={{ paddingTop: 16 }}>
+          <p className="label">{ml ? `${me.name}യുടെ ജനനവിവരങ്ങൾ` : `${me.name}'s birth details`}</p>
+          <Suspense fallback={null}><Onboarding3DView motion kind="bigthree" height={200} /></Suspense>
+          {rows.map(([k, v]) => (
+            <div key={k} className="row">
+              <span className="grow muted">{k}</span>
+              <span className="h2" style={{ fontSize: 24 }}>{v}</span>
+            </div>
+          ))}
+          {mismatch && (
+            <p className="body" style={{ marginTop: 18 }}>
+              {L(`നിങ്ങൾ തിരഞ്ഞെടുത്ത നാൾ ${NAKSHATRAS[manual!].ml} ആണ്; ചന്ദ്രനില പ്രകാരം ${janma!.nakshatra.ml} എന്നാണ് കണക്കാക്കുന്നത്.`,
+                `You chose ${NAKSHATRAS[manual!].en}; the Moon's position gives ${janma!.nakshatra.en}. Review birth time in settings.`)}
+            </p>
+          )}
+        </div>,
+        { label: L('എന്റെ ജാതകം കാണാം', 'See my Jathakam') },
       );
     }
     default:
       return shell(
         <div style={{ paddingTop: 16 }}>
-          <h1 className="title">Keep your<br />chart safe</h1>
+          <h1 className="title">{L('ജാതകം സുരക്ഷിതമാക്കാം', 'Keep your chart safe')}</h1>
           <p className="body muted">
-            Orbit works fully as a guest on this device. Connect Supabase in settings
-            later to sync across devices — no account is required to begin.
+            {L('അക്കൗണ്ട് ഇല്ലാതെ തന്നെ Orbit പൂർണ്ണമായി ഉപയോഗിക്കാം.',
+              'Orbit works fully as a guest on this device.')}
           </p>
           <div style={{ display: 'grid', gap: 12, marginTop: 28 }}>
-            <button className="btn wide" onClick={() => toast('Apple sign-in activates in the native build — continuing as guest')}>
-              Continue with Apple
+            <button className="btn wide" onClick={() => toast(L('Apple സൈൻ-ഇൻ നേറ്റീവ് ബിൽഡിൽ', 'Apple sign-in activates in the native build'))}>
+              {L('Apple ഉപയോഗിച്ച് തുടരുക', 'Continue with Apple')}
             </button>
-            <button className="btn ghost wide" onClick={() => toast('Google sign-in activates with Supabase configured — continuing as guest')}>
-              Continue with Google
+            <button className="btn ghost wide" onClick={() => toast(L('Google സൈൻ-ഇൻ ഉടൻ', 'Google sign-in activates with Supabase configured'))}>
+              {L('Google ഉപയോഗിച്ച് തുടരുക', 'Continue with Google')}
             </button>
             <div className="field" style={{ margin: 0 }}>
-              <input className="input" type="email" placeholder="Email for magic-link sign-in"
+              <input className="input" type="email" placeholder={L('ഇമെയിൽ', 'Email for magic-link sign-in')}
                 value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <button className="btn ghost wide" disabled={!email.includes('@')}
               onClick={() => finish(email)}>
-              Continue with email
+              {L('ഇമെയിൽ ഉപയോഗിച്ച് തുടരുക', 'Continue with email')}
             </button>
-            <button className="text-btn" onClick={() => finish('')}>Continue as guest</button>
+            <button className="text-btn" onClick={() => finish('')}>
+              {L('അതിഥിയായി തുടരുക', 'Continue as guest')}
+            </button>
           </div>
         </div>,
       );

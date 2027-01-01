@@ -3,6 +3,16 @@ export interface City { name: string; region: string; country: string; lat: numb
 /** Built-in gazetteer for offline autocomplete. A production build can swap
  *  this for a geocoding API behind searchCities() without UI changes. */
 export const CITIES: City[] = [
+  ['Kollam', 'Kerala', 'India', 8.8932, 76.6141, 'Asia/Kolkata'],
+  ['Pathanamthitta', 'Kerala', 'India', 9.2648, 76.7870, 'Asia/Kolkata'],
+  ['Idukki', 'Kerala', 'India', 9.8496, 76.9681, 'Asia/Kolkata'],
+  ['Malappuram', 'Kerala', 'India', 11.0510, 76.0711, 'Asia/Kolkata'],
+  ['Wayanad', 'Kerala', 'India', 11.6854, 76.1320, 'Asia/Kolkata'],
+  ['Kasaragod', 'Kerala', 'India', 12.4996, 74.9869, 'Asia/Kolkata'],
+  ['Guruvayur', 'Kerala', 'India', 10.5945, 76.0402, 'Asia/Kolkata'],
+  ['Palakkad Town', 'Kerala', 'India', 10.7867, 76.6548, 'Asia/Kolkata'],
+  ['Thalassery', 'Kerala', 'India', 11.7480, 75.4899, 'Asia/Kolkata'],
+  ['Kottayam Town', 'Kerala', 'India', 9.5916, 76.5222, 'Asia/Kolkata'],
   ['Kochi', 'Kerala', 'India', 9.9312, 76.2673, 'Asia/Kolkata'],
   ['Thiruvananthapuram', 'Kerala', 'India', 8.5241, 76.9366, 'Asia/Kolkata'],
   ['Kozhikode', 'Kerala', 'India', 11.2588, 75.7804, 'Asia/Kolkata'],

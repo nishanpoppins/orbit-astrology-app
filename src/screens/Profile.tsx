@@ -263,12 +263,17 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
         <ToggleRow label="Launch animation" sub="Solar system to your dashboard on open"
           on={p.splash} onChange={(v) => setPref({ splash: v })} />
         <div className="row">
-          <span className="grow" style={{ fontSize: 16 }}>Language</span>
-          <select value={p.language} onChange={(e) => setPref({ language: e.target.value })}
-            style={{ border: 'none', background: 'none', fontSize: 15, color: 'var(--muted)' }}>
-            {['English', 'Malayalam', 'Hindi', 'Tamil'].map((l) => <option key={l}>{l}</option>)}
-          </select>
+          <span className="grow" style={{ fontSize: 16 }}>ഭാഷ / Language</span>
+          <span className="chip-row">
+            <button className={`chip${p.language === 'ml' ? ' on' : ''}`}
+              onClick={() => setPref({ language: 'ml' })}>മലയാളം</button>
+            <button className={`chip${p.language === 'en' ? ' on' : ''}`}
+              onClick={() => setPref({ language: 'en' })}>English</button>
+          </span>
         </div>
+        <NavRow label={p.language === 'ml' ? 'ഡയറി' : 'Journal'}
+          sub={p.language === 'ml' ? 'നിങ്ങളുടെ കുറിപ്പുകൾ' : 'Your reflections'}
+          onClick={() => go('journal')} />
       </div>
 
       <div className="section" style={{ marginTop: 28 }}>

@@ -6,7 +6,7 @@ import {
 } from './core';
 import type { Placement } from '../services/astro';
 
-export type OnboardingKind = 'mini' | 'date' | 'time' | 'globe' | 'generation' | 'bigthree';
+export type OnboardingKind = 'mini' | 'date' | 'time' | 'globe' | 'generation' | 'bigthree' | 'lamp';
 
 class OnboardingScene extends OrbitScene {
   private group = new THREE.Group();
@@ -33,9 +33,29 @@ class OnboardingScene extends OrbitScene {
     shadow.position.set(0.1, -1.5, -0.6);
     this.scene.add(shadow, this.group);
 
-    const radius = kind === 'globe' || kind === 'generation' ? 0.62 : 0.95;
+    const radius = kind === 'globe' || kind === 'generation' ? 0.62 : kind === 'lamp' ? 0.34 : 0.95;
     this.sphere = new THREE.Mesh(new THREE.SphereGeometry(radius, 56, 42), this.sphereMat);
     this.group.add(this.sphere);
+
+    if (kind === 'lamp') {
+      // abstract nilavilakku: brass stem + bowl, glass flame (the sphere)
+      const brass = glassMaterial({
+        deep: new THREE.Color('#8A6428'), mid: new THREE.Color('#D6B477'),
+        light: new THREE.Color('#F4E3BC'), glow: new THREE.Color('#E8C98A'),
+      }, 0.97);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.16, 1.15, 32), brass);
+      stem.position.y = -0.85;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.1, 40), brass);
+      base.position.y = -1.45;
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.18, 0.22, 48), brass);
+      bowl.position.y = -0.22;
+      this.sphere.position.y = 0.42;
+      this.sphere.scale.set(0.72, 1.35, 0.72);
+      const lamp = new THREE.Group();
+      lamp.add(stem, base, bowl);
+      this.group.add(lamp);
+      this.extras.push(lamp);
+    }
 
     if (kind === 'mini' || kind === 'date') {
       // orbital ring; on the date step it rotates with the chosen day
@@ -163,6 +183,10 @@ class OnboardingScene extends OrbitScene {
     this.group.rotation.y = this.tiltSmooth.x * 0.22;
     this.group.rotation.x = this.tiltSmooth.y * 0.12;
     if (this.motion) this.sphere.rotation.y = t * 0.07;
+    if (this.kind === 'lamp' && this.motion) {
+      const flicker = 1 + Math.sin(t * 7.3) * 0.03 + Math.sin(t * 13.7) * 0.02;
+      this.sphere.scale.set(0.72 * flicker, 1.35 * (2 - flicker), 0.72 * flicker);
+    }
 
     if (this.kind === 'time') {
       const fake = new Date(); fake.setHours(Math.floor(this.hour), (this.hour % 1) * 60, 0, 0);

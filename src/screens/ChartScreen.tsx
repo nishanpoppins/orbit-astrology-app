@@ -6,6 +6,10 @@ import {
 import { HOUSE_THEMES, SIGN_TRAITS, aspectText, ordinal, placementText } from '../services/interpret';
 import { IconEdit } from '../components/art';
 import { NavRow, Sheet, personBirth, type ScreenProps } from './common';
+import {
+  GRAHAS, RASHIS, nakshatraOf, navamsaRashi, rashiOf, vimshottari,
+} from '../services/kerala';
+import { t } from '../i18n';
 
 const Chart3DView = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.Chart3DView })));
@@ -19,6 +23,17 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
   const [selected, setSelected] = useState<Placement | null>(null);
   const [bigThree, setBigThree] = useState<string | null>(null);
   const [rotation, setRotation] = useState(0);
+  const [view, setView] = useState<'traditional' | '3d' | '2d'>('traditional');
+  const lang = state.prefs.language;
+  const ml = lang === 'ml';
+  const sidereal = useMemo(
+    () => computeChart(personBirth(state.me), { system: 'sidereal' }),
+    [state.me],
+  );
+  const sMoon = sidereal.placements.find((p) => p.planet === 'Moon')!;
+  const janma = nakshatraOf(sMoon.longitude);
+  const dasha = vimshottari(sMoon.longitude,
+    new Date(`${state.me.date}T${state.me.time ?? '12:00'}:00+05:30`));
   const [zoom, setZoom] = useState(1);
   const drag = useRef<{ x: number; rot: number } | null>(null);
 
@@ -60,7 +75,7 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
     <div className="screen">
       <div className="toprow">
         <div>
-          <h1 className="title">Birth chart</h1>
+          <h1 className="title">{t(lang, 'jathakam')}</h1>
           <p className="small muted" style={{ margin: '8px 0 0' }}>
             {new Date(`${state.me.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
             {state.me.time ? ` · ${state.me.time}` : ' · time unknown'} · {state.me.place.split(',')[0]}
@@ -76,17 +91,36 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
         </button>
       </div>
 
+      <div className="section" style={{ marginTop: 22 }}>
+        <div className="kv"><span className="muted">{t(lang, 'janmaNakshatra')}</span>
+          <span>{ml ? janma.nakshatra.ml : janma.nakshatra.en} · {t(lang, 'pada')} {janma.pada}</span></div>
+        <div className="kv"><span className="muted">{t(lang, 'janmaRashi')}</span>
+          <span>{ml ? rashiOf(sMoon.longitude).ml : rashiOf(sMoon.longitude).en}</span></div>
+        <div className="kv"><span className="muted">{t(lang, 'lagna')}</span>
+          <span>{sidereal.ascendant != null
+            ? (ml ? rashiOf(sidereal.ascendant).ml : rashiOf(sidereal.ascendant).en)
+            : (ml ? 'സമയം അറിയില്ല' : 'Birth time unknown')}</span></div>
+        <div className="kv"><span className="muted">{ml ? 'നവാംശ രാശി (ചന്ദ്രൻ)' : 'Navamsa (Moon)'}</span>
+          <span>{ml ? navamsaRashi(sMoon.longitude).ml : navamsaRashi(sMoon.longitude).en}</span></div>
+      </div>
+
       <div className="chip-row" style={{ marginTop: 18 }} role="group" aria-label="Chart view">
-        <button className={`chip${state.prefs.chart3d ? ' on' : ''}`}
-          onClick={() => update((s) => { s.prefs.chart3d = true; return s; })}>
+        <button className={`chip${view === 'traditional' ? ' on' : ''}`}
+          onClick={() => setView('traditional')}>
+          {ml ? 'പരമ്പരാഗത ജാതകം' : 'Traditional'}
+        </button>
+        <button className={`chip${view === '3d' ? ' on' : ''}`}
+          onClick={() => { setView('3d'); update((s) => { s.prefs.chart3d = true; return s; }); }}>
           Interactive 3D
         </button>
-        <button className={`chip${!state.prefs.chart3d ? ' on' : ''}`}
-          onClick={() => update((s) => { s.prefs.chart3d = false; return s; })}>
-          Minimal 2D
+        <button className={`chip${view === '2d' ? ' on' : ''}`}
+          onClick={() => { setView('2d'); update((s) => { s.prefs.chart3d = false; return s; }); }}>
+          {ml ? 'ഗ്രഹനില പട്ടിക' : 'Planetary table'}
         </button>
       </div>
-      {state.prefs.chart3d ? (
+      {view === 'traditional' ? (
+        <TraditionalChart chart={sidereal} lang={lang} name={state.me.name} />
+      ) : view === '3d' ? (
         <Suspense fallback={<div className="skeleton" style={{ height: 380, marginTop: 10 }} />}>
           <Chart3DView
             motion={state.prefs.motion}
@@ -198,7 +232,27 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       </div>
 
       <div className="section">
-        <h3 className="h2" style={{ marginBottom: 8 }}>Placements</h3>
+        <h3 className="h2" style={{ marginBottom: 8 }}>
+          {ml ? 'ദശാകാലം' : 'Vimshottari Dasha'}
+        </h3>
+        <p className="body muted">
+          {ml
+            ? `ജന്മശിഷ്ടദശ: ${GRAHAS[dasha.periods[0].lord]?.ml ?? dasha.periods[0].lord} ${dasha.balanceYears.toFixed(1)} വർഷം. ഇപ്പോൾ ${GRAHAS[dasha.current.lord]?.ml ?? dasha.current.lord} മഹാദശ, ${GRAHAS[dasha.currentAntar.lord]?.ml ?? dasha.currentAntar.lord} അപഹാരം.`
+            : `Birth balance: ${dasha.periods[0].lord} ${dasha.balanceYears.toFixed(1)} years. Now ${dasha.current.lord} Mahadasha, ${dasha.currentAntar.lord} Antardasha.`}
+        </p>
+        {dasha.periods.map((p) => (
+          <div className="kv" key={p.lord + p.start.toISOString()}
+            style={p === dasha.current ? { color: 'var(--accent)', fontWeight: 600 } : undefined}>
+            <span>{ml ? GRAHAS[p.lord]?.ml ?? p.lord : p.lord}</span>
+            <span className="muted small">
+              {p.start.getFullYear()} – {p.end.getFullYear()}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div className="section">
+        <h3 className="h2" style={{ marginBottom: 8 }}>{ml ? 'ഗ്രഹനില' : 'Placements'}</h3>
         {chart.placements.map((p) => (
           <NavRow key={p.planet}
             label={`${GLYPHS[p.planet]}  ${p.planet}${p.retrograde ? ' ℞' : ''}`}
@@ -276,6 +330,72 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
           <button className="btn wide" onClick={() => setBigThree(null)}>Done</button>
         </Sheet>
       )}
+    </div>
+  );
+}
+
+
+const GRAHA_SHORT: Record<string, [string, string]> = {
+  Sun: ['സൂ', 'Su'], Moon: ['ച', 'Mo'], Mars: ['ചൊ', 'Ma'], Mercury: ['ബു', 'Me'],
+  Jupiter: ['വ്യാ', 'Ju'], Venus: ['ശു', 'Ve'], Saturn: ['ശ', 'Sa'],
+  'North Node': ['രാ', 'Ra'], 'South Node': ['കേ', 'Ke'],
+};
+// South Indian fixed-sign layout: rashi index per cell, -1 = centre
+const CELLS = [11, 0, 1, 2, 10, -1, -1, 3, 9, -1, -1, 4, 8, 7, 6, 5];
+
+function TraditionalChart({ chart, lang, name }: {
+  chart: ReturnType<typeof computeChart>; lang: 'ml' | 'en'; name: string;
+}) {
+  const ml = lang === 'ml';
+  const byRashi = new Map<number, string[]>();
+  const add = (planet: string, lon: number) => {
+    const r = Math.floor(((lon % 360) + 360) % 360 / 30);
+    byRashi.set(r, [...(byRashi.get(r) ?? []), planet]);
+  };
+  for (const p of chart.placements) {
+    if (GRAHA_SHORT[p.planet]) add(p.planet, p.longitude);
+  }
+  const node = chart.placements.find((p) => p.planet === 'North Node');
+  if (node) add('South Node', node.longitude + 180);
+  const lagnaRashi = chart.ascendant != null
+    ? Math.floor(((chart.ascendant % 360) + 360) % 360 / 30) : -1;
+  const moon = chart.placements.find((p) => p.planet === 'Moon')!;
+  const janma = nakshatraOf(moon.longitude);
+  return (
+    <div>
+      <div className="jathaka-grid" role="img"
+        aria-label={ml ? 'പരമ്പരാഗത കേരള ജാതകം' : 'Traditional Kerala horoscope chart'}>
+        {CELLS.map((r, i) => r === -1 ? (
+          i === 5 ? (
+            <div key={i} className="jathaka-centre">
+              <div>
+                <div className="h2" style={{ fontSize: 20 }}>{name}</div>
+                <div className="small muted">
+                  {ml ? janma.nakshatra.ml : janma.nakshatra.en} · {ml ? 'പാദം' : 'Pada'} {janma.pada}
+                </div>
+                <div className="tiny muted">{ml ? 'രാശിചക്രം' : 'Rashi chart'}</div>
+              </div>
+            </div>
+          ) : null
+        ) : (
+          <div key={i} className="jathaka-cell">
+            <div className="rashi">{ml ? RASHIS[r].ml : RASHIS[r].en}</div>
+            {r === lagnaRashi && <span className="lagna-mark">{ml ? 'ല' : 'La'}</span>}
+            <div>
+              {(byRashi.get(r) ?? []).map((planet) => (
+                <span key={planet} className="graha">
+                  {GRAHA_SHORT[planet][ml ? 0 : 1]}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="tiny muted">
+        {ml
+          ? 'ദക്ഷിണേന്ത്യൻ സ്ഥിരരാശി രീതി. ല = ലഗ്നം. രാഹു-കേതുക്കൾ ഗണിത ബിന്ദുക്കളാണ്, ഭൗതിക ഗ്രഹങ്ങളല്ല.'
+          : 'South Indian fixed-sign layout. La = Lagna. Rahu and Ketu are mathematical lunar nodes, not physical planets.'}
+      </p>
     </div>
   );
 }

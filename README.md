@@ -215,3 +215,30 @@ The choice persists locally, is restored before first paint (inline
 script in `index.html`, no white flash), and drives the splash,
 onboarding, sheets and offline launches. Semantic tokens live in
 `src/theme/theme.ts` and mirror the CSS variables in `styles.css`.
+
+### Kerala-first experience (Malayalam + English)
+
+Orbit is now Kerala-first: language selection (മലയാളം / English) with an
+abstract nilavilakku glass sculpture opens onboarding, followed by birth
+star, Gregorian date with Kollavarsham equivalent, exact/approximate/
+nazhika/unknown birth time, Kerala-first birthplace search, current
+location, interests, animated calculation and a Janmanakshatram reveal.
+Navigation is ഇന്ന് · ജാതകം · പൊരുത്തം · പഞ്ചാംഗം (Journal lives on
+Today/Profile, entries preserved). Dark palette is deep green-charcoal
+`#0E0F0E` with kasavu gold `#D6B477` and warm amber `#F29B58`; Malayalam
+uses Noto Serif/Sans Malayalam.
+
+Calculation (`src/services/kerala.ts`): sidereal Nirayana positions,
+Lahiri ayanamsa, Nakshatra 13°20′ / Pada 3°20′ / Rashi 30° / Tithi 12°,
+Panchangam five elements with numerically solved end times, sunrise/
+sunset (NOAA), Rahukalam/Gulikakalam/Yamagandam segments, Kollavarsham
+from sidereal sankranti, Vimshottari Mahadasha/Antardasha, Navamsa,
+South Indian fixed-sign Jathakam, 10-factor Porutham (Dina, Gana,
+Mahendra, Sthree Deergha, Yoni, Rasi, Rasyadhipa, Vasya, Rajju, Vedha)
+plus Chovva Dosham in Jathaka mode, star birthday, and a rule-based
+Ask Orbit (Malayalam/English/Manglish) answering from calculated data.
+Astronomy (ഇന്നത്തെ ആകാശം) is kept separate from astrological
+interpretation. Regional Panchangam conventions vary; native Malayalam
+editorial + Jyothisham domain review is still recommended before a
+production release, and some deeper sections (weekly/monthly readings,
+full festival date engine, sky explorer) remain future work.

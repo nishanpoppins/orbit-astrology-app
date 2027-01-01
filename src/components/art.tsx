@@ -142,6 +142,12 @@ export const IconChart = (p: { size?: number }) => (
 export const IconBonds = (p: { size?: number }) => (
   <I {...p}><circle cx="9" cy="12" r="6" /><circle cx="15" cy="12" r="6" /></I>
 );
+export const IconJathakam = (p: { size?: number }) => (
+  <I {...p}><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" /><path d="M3.5 8.75h17M3.5 15.25h17M8.75 3.5v17M15.25 3.5v17" /></I>
+);
+export const IconPanchangam = (p: { size?: number }) => (
+  <I {...p}><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><path d="M16.8 16.8a3.4 3.4 0 1 1-3.4-4.6 2.7 2.7 0 0 0 3.4 4.6z" /></I>
+);
 export const IconJournal = (p: { size?: number }) => (
   <I {...p}><path d="M6 3.5h12a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6z" /><path d="M6 3.5v17M9.5 8h6M9.5 12h6" /></I>
 );

@@ -4,6 +4,9 @@ import { dailyReading, placementText } from '../services/interpret';
 import { HeroArt, IconArrow, IconHeart, IconShare, atmosphereNow } from '../components/art';
 import { Face, Sheet, SubHeader, fmtDate, personBirth, type ScreenProps } from './common';
 import { uid } from '../store';
+import { KeralaToday } from './Kerala';
+import { GREETINGS } from '../i18n';
+import { kollavarsham } from '../services/kerala';
 
 const GlassSun3D = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
@@ -30,7 +33,9 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
     [chart],
   );
   const transits = transitsAt(now, state.prefs.system);
-  const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 17 ? 'Good afternoon' : 'Good evening';
+  const lang = state.prefs.language;
+  const greeting = GREETINGS[now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : now.getHours() < 20 ? 'evening' : 'night'][lang];
+  const kolla = kollavarsham(now);
   const saved = state.savedReadings.includes(reading.dateKey);
 
   const share = async () => {
@@ -114,7 +119,7 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
     <div className="screen">
       <div className="toprow">
         <div>
-          <div className="date-line">{fmtDate(now)}</div>
+          <div className="date-line">{fmtDate(now)} · {kolla.year} {lang === 'ml' ? kolla.month.ml : kolla.month.en} {kolla.day}</div>
           <h1 className="display">{greeting},<br />{state.me.name}</h1>
         </div>
         <button onClick={() => go('profile')} aria-label="Profile and settings">
@@ -146,6 +151,8 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
         <span className="muted small">{reading.moonPhaseName}</span>
         <IconArrow size={18} />
       </button>
+
+      <KeralaToday state={state} update={update} toast={toast} go={go} />
 
       <div className="section">
         <div className="section-head"><h3 className="h2">Today’s influences</h3></div>

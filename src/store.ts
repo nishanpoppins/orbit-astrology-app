@@ -35,9 +35,9 @@ export function demoState(): OrbitState {
     savedReadings: [],
     prefs: {
       system: 'tropical', houseSystem: 'whole', showDegrees: true, showAspects: true,
-      dark: true, appearance: 'dark', notifications: false, language: 'English', journalLock: false,
+      dark: true, appearance: 'dark', notifications: false, language: 'ml', journalLock: false,
       plus: false, plusPlan: null, motion: true, chart3d: true, splash: true,
-      tilt: true, haptics: true, reducedMotion: false,
+      tilt: true, haptics: true, reducedMotion: false, currentPlace: null,
     },
   };
 }
@@ -49,6 +49,9 @@ function load(): OrbitState | null {
     const parsed = JSON.parse(raw) as OrbitState;
     // merge newer preference defaults into older saved state
     parsed.prefs = { ...demoState().prefs, ...parsed.prefs };
+    // migrate legacy language names to codes
+    const lang = parsed.prefs.language as string;
+    parsed.prefs.language = lang === 'en' || lang === 'English' ? 'en' : 'ml';
     return parsed;
   } catch { return null; }
 }
