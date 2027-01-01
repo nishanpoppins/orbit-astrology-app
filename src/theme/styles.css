@@ -349,7 +349,8 @@ body{background:var(--bg)}
 [data-dark="true"] .phone::before{opacity:.42}
 @keyframes ambientDrift{from{transform:translateX(-54%) translateY(0) scale(1)}
   to{transform:translateX(-46%) translateY(3vh) scale(1.08)}}
-.screen,.bottomnav{position:relative;z-index:1}
+.screen{position:relative;z-index:1}
+.bottomnav{z-index:105}
 .screen{padding:calc(18px + env(safe-area-inset-top)) 22px 168px;animation:screenIn .4s cubic-bezier(.2,.8,.2,1)}
 @keyframes screenIn{from{opacity:0;transform:translateY(14px) scale(.995)}to{opacity:1;transform:none}}
 /* typography */
