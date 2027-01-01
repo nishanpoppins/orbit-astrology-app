@@ -15,6 +15,7 @@ import {
 import { detectIntent, type VoiceIntent } from './intent';
 import { fmtTime } from '../screens/Kerala';
 import { personBirth, type ScreenProps } from '../screens/common';
+import { Icon } from '../components/Icon';
 import type { VoiceHandle, VoiceState } from '../three/voice';
 
 interface Turn { who: 'user' | 'orbit'; text: string }
@@ -356,7 +357,7 @@ export default function VoiceScreen({ state, update, toast, go, onClose }: Scree
       <div className="voice-top">
         <span className="label">{ml ? 'ചോദിക്കാം' : 'Orbit Voice'} · AI</span>
         <button className="text-btn" onClick={() => { stopMic(); window.speechSynthesis?.cancel(); onClose(); }}>
-          {L('അടയ്ക്കുക', 'Close')} ✕
+          {L('അടയ്ക്കുക', 'Close')} <Icon name="close" size={16} />
         </button>
       </div>
 
@@ -386,7 +387,7 @@ export default function VoiceScreen({ state, update, toast, go, onClose }: Scree
             }} />
           </div>
           <p className="small muted">
-            {fmtTime(pan.sunrise, loc.timeZone, lang)} ☀ {fmtTime(pan.sunset, loc.timeZone, lang)}
+            {fmtTime(pan.sunrise, loc.timeZone, lang)} <Icon name="sun" size={15} /> {fmtTime(pan.sunset, loc.timeZone, lang)}
             {' · '}{fmtTime(pan.rahukalam[0], loc.timeZone, lang)} – {fmtTime(pan.rahukalam[1], loc.timeZone, lang)}
           </p>
         </div>
@@ -460,17 +461,17 @@ export default function VoiceScreen({ state, update, toast, go, onClose }: Scree
           className={muted ? 'on' : ''} onClick={() => {
             setMuted(!muted);
             if (!muted) { stopMic(); setVstate('idle'); }
-          }}>{muted ? '🔇' : '🎙'}</button>
+          }}><Icon name={muted ? 'mute' : 'mic'} size={24} /></button>
         <button aria-label={L('ടൈപ്പ് ചെയ്യാം', 'Switch to text')}
-          className={textMode ? 'on' : ''} onClick={() => setTextMode(!textMode)}>⌨</button>
+          className={textMode ? 'on' : ''} onClick={() => setTextMode(!textMode)}><Icon name="keyboard" size={24} /></button>
         <button aria-label={L('സംഭാഷണം അവസാനിപ്പിക്കുക', 'End conversation')}
           className="end" onClick={() => {
             stopMic(); window.speechSynthesis?.cancel(); onClose();
-          }}>✕</button>
+          }}><Icon name="hangup" size={24} /></button>
         <button aria-label={L('ശബ്ദം നിർത്തുക', 'Stop audio')}
-          onClick={() => { window.speechSynthesis?.cancel(); setVstate('idle'); }}>🔊</button>
+          onClick={() => { window.speechSynthesis?.cancel(); setVstate('idle'); }}><Icon name="speaker" size={24} /></button>
         <button aria-label={L('ചരിത്രം', 'History')}
-          className={historyOpen ? 'on' : ''} onClick={() => setHistoryOpen(!historyOpen)}>☰</button>
+          className={historyOpen ? 'on' : ''} onClick={() => setHistoryOpen(!historyOpen)}><Icon name="history" size={24} /></button>
       </div>
       <p className="tiny muted" style={{ textAlign: 'center' }}>
         {L('AI സഹായി · മൈക്ക് ഈ സ്ക്രീനിൽ മാത്രം · ശബ്ദം സൂക്ഷിക്കുന്നില്ല',

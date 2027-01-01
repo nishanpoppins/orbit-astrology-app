@@ -4,7 +4,7 @@ import {
   signOf, transitsAt, type Placement,
 } from '../services/astro';
 import { HOUSE_THEMES, SIGN_TRAITS, aspectText, ordinal, placementText } from '../services/interpret';
-import { IconEdit } from '../components/art';
+import { Icon, type IconName } from '../components/Icon';
 import { NavRow, Sheet, personBirth, type ScreenProps } from './common';
 import {
   GRAHAS, RASHIS, nakshatraOf, navamsaRashi, rashiOf, vimshottari,
@@ -87,7 +87,7 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
           </p>
         </div>
         <button className="icon-btn" aria-label="Edit birth details" onClick={() => go('profile', 'birth')}>
-          <IconEdit />
+          <Icon name="edit" size={24} />
         </button>
       </div>
 
@@ -107,15 +107,15 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       <div className="chip-row" style={{ marginTop: 18 }} role="group" aria-label="Chart view">
         <button className={`chip${view === 'traditional' ? ' on' : ''}`}
           onClick={() => setView('traditional')}>
-          {ml ? 'പരമ്പരാഗത ജാതകം' : 'Traditional'}
+          <Icon name="jathakam" size={15} /> {ml ? 'പരമ്പരാഗത ജാതകം' : 'Traditional'}
         </button>
         <button className={`chip${view === '3d' ? ' on' : ''}`}
           onClick={() => { setView('3d'); update((s) => { s.prefs.chart3d = true; return s; }); }}>
-          Interactive 3D
+          <Icon name="cube" size={15} /> Interactive 3D
         </button>
         <button className={`chip${view === '2d' ? ' on' : ''}`}
           onClick={() => { setView('2d'); update((s) => { s.prefs.chart3d = false; return s; }); }}>
-          {ml ? 'ഗ്രഹനില പട്ടിക' : 'Planetary table'}
+          <Icon name="planet" size={15} /> {ml ? 'ഗ്രഹനില പട്ടിക' : 'Planetary table'}
         </button>
       </div>
       {view === 'traditional' ? (
@@ -205,8 +205,8 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       <div className="chart-tools">
         <button className="chip" onClick={() => setZoom(Math.min(1.5, zoom + 0.15))}>Zoom +</button>
         <button className="chip" onClick={() => setZoom(Math.max(0.8, zoom - 0.15))}>Zoom −</button>
-        <button className="chip" onClick={() => { setRotation(0); setZoom(1); }}>Reset</button>
-        <button className="chip" onClick={() => go('profile', 'chart-settings')}>Chart settings</button>
+        <button className="chip" onClick={() => { setRotation(0); setZoom(1); }}><Icon name="refresh" size={15} /> Reset</button>
+        <button className="chip" onClick={() => go('profile', 'chart-settings')}><Icon name="settings" size={15} /> Chart settings</button>
       </div>
       <p className="tiny muted" style={{ textAlign: 'center' }}>Drag to rotate · tap a planet for its reading</p>
       </>)}
@@ -218,15 +218,15 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
 
       <div className="bigthree section" style={{ marginTop: 26 }}>
         {[
-          { label: 'Sun', sign: sun.sign, icon: '☉' },
-          { label: 'Moon', sign: moon.sign, icon: '☽' },
-          { label: 'Rising', sign: risingSign ?? 'Needs birth time', icon: '△' },
+          { label: 'Sun', sign: sun.sign, icon: 'sun' as IconName },
+          { label: 'Moon', sign: moon.sign, icon: 'moon' as IconName },
+          { label: 'Rising', sign: risingSign ?? 'Needs birth time', icon: 'lagna' as IconName },
         ].map((r) => (
           <button className="row" key={r.label} onClick={() => setBigThree(r.label)}>
-            <span style={{ width: 26, textAlign: 'center', fontSize: 18 }}>{r.icon}</span>
+            <span className="row-icon"><Icon name={r.icon} size={22} /></span>
             <span className="grow" style={{ fontSize: 16 }}>{r.label}</span>
             <span className="sign">{r.sign}</span>
-            <span aria-hidden>›</span>
+            <Icon name="next" size={20} />
           </button>
         ))}
       </div>

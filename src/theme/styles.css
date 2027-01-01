@@ -421,3 +421,20 @@ body{background:var(--bg)}
 .live-screen.light{background:#FFFFFF}
 .live-ctl.hold{background:#E3E3E3}
 .live-captions .cap.user{color:#A8C7FA}
+
+/* ===== Supplied Orbit icon set ===== */
+.row-icon{display:inline-flex;align-items:center;justify-content:center;width:28px;flex:none;color:var(--accent)}
+.icon-inline{display:inline-flex;align-items:center;gap:7px}
+.text-btn.icon-inline{display:inline-flex}
+.gemini-spark{width:auto;height:auto;background:none;clip-path:none;color:var(--accent);
+  display:inline-flex;align-items:center}
+.suggestion i{display:inline-flex;align-items:center}
+.live-ctl{display:grid;place-items:center}
+.live-ctl.end{transform:none}
+.live-pill button{display:grid;place-items:center}
+.live-icon{display:inline-grid;place-items:center}
+.live-panel-x{display:grid;place-items:center;width:32px;height:32px}
+.voice-controls button{display:grid;place-items:center}
+.appearance-option .check{display:grid;place-items:center}
+.floating-mic{display:grid;place-items:center}
+.kv .icon-inline{gap:7px}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { OrbitState, Person } from '../types';
 import { cityLabel, searchCities, type City } from '../services/cities';
-import { IconArrow, IconBack } from '../components/art';
+import { Icon, type IconName } from '../components/Icon';
 
 export interface ScreenProps {
   state: OrbitState;
@@ -39,7 +39,7 @@ export function SubHeader({ title, onBack, right }: {
   return (
     <div className="toprow" style={{ alignItems: 'center', marginBottom: 18 }}>
       <button className="icon-btn" onClick={onBack} aria-label="Back" style={{ marginLeft: -12 }}>
-        <IconBack />
+        <Icon name="back" size={24} />
       </button>
       <span style={{ fontWeight: 500, fontSize: 16 }}>{title}</span>
       <span style={{ width: 44, display: 'grid', placeItems: 'center' }}>{right}</span>
@@ -47,26 +47,28 @@ export function SubHeader({ title, onBack, right }: {
   );
 }
 
-export function NavRow({ label, value, onClick, sub }: {
-  label: string; value?: string; sub?: string; onClick?: () => void;
+export function NavRow({ label, value, onClick, sub, icon }: {
+  label: string; value?: string; sub?: string; onClick?: () => void; icon?: IconName;
 }) {
   return (
     <button className="row" onClick={onClick}>
+      {icon && <span className="row-icon"><Icon name={icon} size={22} /></span>}
       <span className="grow">
         <span style={{ display: 'block', fontSize: 16 }}>{label}</span>
         {sub && <span className="small muted" style={{ display: 'block', marginTop: 2 }}>{sub}</span>}
       </span>
       {value && <span className="muted small">{value}</span>}
-      {onClick && <IconArrow size={18} />}
+      {onClick && <Icon name="next" size={20} />}
     </button>
   );
 }
 
-export function ToggleRow({ label, sub, on, onChange }: {
-  label: string; sub?: string; on: boolean; onChange: (v: boolean) => void;
+export function ToggleRow({ label, sub, on, onChange, icon }: {
+  label: string; sub?: string; on: boolean; onChange: (v: boolean) => void; icon?: IconName;
 }) {
   return (
     <div className="row">
+      {icon && <span className="row-icon"><Icon name={icon} size={22} /></span>}
       <span className="grow">
         <span style={{ display: 'block', fontSize: 16 }}>{label}</span>
         {sub && <span className="small muted" style={{ display: 'block', marginTop: 2 }}>{sub}</span>}
@@ -172,7 +174,7 @@ export function PersonForm({ initial, relationships, onSave, onDelete, saveLabel
       </button>
       {onDelete && (
         <button className="btn ghost wide" style={{ marginTop: 12, color: 'var(--accent)' }} onClick={onDelete}>
-          Delete profile
+          <Icon name="delete" size={18} /> Delete profile
         </button>
       )}
     </div>

@@ -11,6 +11,7 @@ import {
   GRAHAS, NAKSHATRAS, kollavarsham, nakshatraOf, rashiOf, type Lang,
 } from '../services/kerala';
 import { HeroArt, Wordmark } from '../components/art';
+import { Icon } from '../components/Icon';
 import { CityField, personBirth } from './common';
 import { demoPerson, demoState } from '../store';
 import { INTERESTS, type OrbitState, type Person } from '../types';
@@ -112,7 +113,7 @@ export default function Onboarding({ onDone, toast }: {
                 }}
                 onClick={() => setLang(id)}>
                 <span><span className="h2">{a}</span><br /><span className="small muted">{b}</span></span>
-                {lang === id && <span className="gold" style={{ fontSize: 20 }}>✓</span>}
+                {lang === id && <span className="gold"><Icon name="check" size={22} /></span>}
               </button>
             ))}
           </div>
@@ -142,7 +143,7 @@ export default function Onboarding({ onDone, toast }: {
           ) : (
             <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
               <button className="btn wide" onClick={() => setVoiceOnboard(true)}>
-                🎙 {L('സംസാരിച്ച് തുടങ്ങാം', 'Start by speaking')}
+                <Icon name="mic" size={18} /> {L('സംസാരിച്ച് തുടങ്ങാം', 'Start by speaking')}
               </button>
               <p className="tiny muted" style={{ textAlign: 'center', margin: 0 }}>
                 {L('നിങ്ങളുടെ വിവരങ്ങൾ സംസാരിച്ച് നൽകാം.', 'Give your details by voice.')}
@@ -202,7 +203,7 @@ export default function Onboarding({ onDone, toast }: {
                   <button key={n.en} className="row" onClick={() => set({ janmaNakshatra: i })}>
                     <span className="grow">{ml ? n.ml : n.en}
                       <span className="muted small"> · {ml ? n.en : n.sanskrit}</span></span>
-                    {me.janmaNakshatra === i && <span className="gold">✓</span>}
+                    {me.janmaNakshatra === i && <span className="gold"><Icon name="check" size={20} /></span>}
                   </button>
                 ))}
               </div>
@@ -329,7 +330,7 @@ export default function Onboarding({ onDone, toast }: {
                 longitude: me.longitude, timeZone: me.timeZone,
               });
               setStep(8);
-            }}>{L('ജനനസ്ഥലം തന്നെ', 'Same as birthplace')}</button>
+            }}><Icon name="location" size={18} /> {L('ജനനസ്ഥലം തന്നെ', 'Same as birthplace')}</button>
           <div className="field">
             <CityField value={currentPlace?.name ?? ''} onPick={(c) => setCurrentPlace({
               name: cityLabel(c), latitude: c.lat, longitude: c.lon, timeZone: c.tz,
@@ -424,7 +425,7 @@ export default function Onboarding({ onDone, toast }: {
             </div>
             <button className="btn ghost wide" disabled={!email.includes('@')}
               onClick={() => finish(email)}>
-              {L('ഇമെയിൽ ഉപയോഗിച്ച് തുടരുക', 'Continue with email')}
+              <Icon name="mail" size={18} /> {L('ഇമെയിൽ ഉപയോഗിച്ച് തുടരുക', 'Continue with email')}
             </button>
             <button className="text-btn" onClick={() => finish('')}>
               {L('അതിഥിയായി തുടരുക', 'Continue as guest')}
@@ -502,7 +503,7 @@ function VoiceOnboarding({ lang, onDone, onCancel }: {
         <div className="kv"><span className="muted">{L('സമയം', 'Time')}</span><span>{data.time ?? L('അറിയില്ല', 'Unknown')}</span></div>
         <div className="kv"><span className="muted">{L('സ്ഥലം', 'Place')}</span><span>{data.place}</span></div>
         <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
-          <button className="btn wide" onClick={() => onDone(data)}>{L('ശരിയാണ്, തുടരാം', 'Correct, continue')}</button>
+          <button className="btn wide" onClick={() => onDone(data)}><Icon name="check" size={18} /> {L('ശരിയാണ്, തുടരാം', 'Correct, continue')}</button>
           <button className="text-btn" onClick={() => { setStage(0); setData({}); }}>
             {L('തിരുത്തണം', 'Start again')}</button>
         </div>
@@ -518,7 +519,7 @@ function VoiceOnboarding({ lang, onDone, onCancel }: {
           placeholder={L('ഉത്തരം…', 'Your answer…')}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') submit(input); }} />
-        <button className="btn" aria-label={L('സംസാരിക്കാം', 'Speak')} onClick={listen}>🎙</button>
+        <button className="btn" aria-label={L('സംസാരിക്കാം', 'Speak')} onClick={listen}><Icon name="mic" size={20} /></button>
         <button className="btn ghost" onClick={() => submit(input)}>{L('ശരി', 'OK')}</button>
       </div>
       <button className="text-btn" onClick={onCancel}>{L('ടൈപ്പ് ചെയ്ത് തുടങ്ങാം', 'Type instead')}</button>

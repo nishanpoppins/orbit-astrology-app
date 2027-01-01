@@ -1,7 +1,8 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { computeChart, formatDegree, transitsAt } from '../services/astro';
 import { dailyReading, placementText } from '../services/interpret';
-import { HeroArt, IconArrow, IconHeart, IconShare, atmosphereNow } from '../components/art';
+import { HeroArt, atmosphereNow } from '../components/art';
+import { Icon } from '../components/Icon';
 import { Face, Sheet, SubHeader, fmtDate, personBirth, type ScreenProps } from './common';
 import { uid } from '../store';
 import { KeralaToday } from './Kerala';
@@ -83,9 +84,9 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
               });
               toast(saved ? 'Removed from saved readings' : 'Reading saved');
             }}>
-              <IconHeart size={18} filled={saved} /> {saved ? 'Saved' : 'Save reading'}
+              <Icon name="bookmark" size={18} /> {saved ? 'Saved' : 'Save reading'}
             </button>
-            <button className="btn ghost" onClick={share}><IconShare size={18} /> Share</button>
+            <button className="btn ghost" onClick={share}><Icon name="share" size={18} /> Share</button>
             <button className="btn ghost" onClick={() => {
               update((s) => {
                 s.journal.unshift({
@@ -98,14 +99,14 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
               });
               toast('Added to your journal');
               go('journal');
-            }}>Add to journal</button>
+            }}><Icon name="journal" size={18} /> Add to journal</button>
           </div>
         </div>
         <div className="divider" />
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <button className="text-btn" onClick={() => setOffset(offset - 1)}>← Yesterday</button>
+          <button className="text-btn icon-inline" onClick={() => setOffset(offset - 1)}><Icon name="back" size={16} /> Yesterday</button>
           <button className="text-btn" disabled={offset === 0} onClick={() => setOffset(0)}>Today</button>
-          <button className="text-btn" onClick={() => setOffset(offset + 1)}>Tomorrow →</button>
+          <button className="text-btn icon-inline" onClick={() => setOffset(offset + 1)}>Tomorrow <Icon name="next" size={16} /></button>
         </div>
         <p className="tiny muted" style={{ marginTop: 24 }}>
           Calculated from your birth chart and today’s transits, on this device.
@@ -118,7 +119,7 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
   return (
     <div className="screen">
       <div className="gemini-topbar">
-        <div className="gemini-brand"><span className="gemini-spark" />Orbit</div>
+        <div className="gemini-brand"><span className="gemini-spark"><Icon name="nakshatra" size={20} /></span>Orbit</div>
         <button onClick={() => go('profile')} aria-label="Profile and settings">
           <Face person={state.me} size={40} />
         </button>
@@ -130,16 +131,16 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
       </p>
       <div className="suggestion-row">
         <button className="suggestion" onClick={openVoice}>
-          <i>🎙</i>{lang === 'ml' ? 'താരയോട് സംസാരിക്കാം' : 'Talk to Thara'}
+          <i><Icon name="live" size={18} /></i>{lang === 'ml' ? 'താരയോട് സംസാരിക്കാം' : 'Talk to Thara'}
         </button>
         <button className="suggestion" onClick={() => go('panchangam')}>
-          <i>☽</i>{lang === 'ml' ? 'ഇന്നത്തെ പഞ്ചാംഗം' : "Today's Panchangam"}
+          <i><Icon name="panchangam" size={18} /></i>{lang === 'ml' ? 'ഇന്നത്തെ പഞ്ചാംഗം' : "Today's Panchangam"}
         </button>
         <button className="suggestion" onClick={() => go('chart')}>
-          <i>▦</i>{lang === 'ml' ? 'എന്റെ ജാതകം' : 'My Jathakam'}
+          <i><Icon name="jathakam" size={18} /></i>{lang === 'ml' ? 'എന്റെ ജാതകം' : 'My Jathakam'}
         </button>
         <button className="suggestion" onClick={() => go('bonds')}>
-          <i>◎</i>{lang === 'ml' ? 'പൊരുത്തം നോക്കാം' : 'Check Porutham'}
+          <i><Icon name="porutham" size={18} /></i>{lang === 'ml' ? 'പൊരുത്തം നോക്കാം' : 'Check Porutham'}
         </button>
       </div>
 
@@ -156,16 +157,14 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
       <p className="label" style={{ marginTop: 6 }}>Daily reading</p>
       <h2 className="title" style={{ fontSize: 34, margin: '8px 0 10px' }}>{reading.headline}</h2>
       <p className="body" style={{ margin: '0 0 20px', maxWidth: 300 }}>{reading.summary}</p>
-      <button className="btn" onClick={() => setDetail(true)}>Read more <span aria-hidden>↗</span></button>
+      <button className="btn" onClick={() => setDetail(true)}>Read more <Icon name="next" size={18} /></button>
 
       <div className="divider" style={{ margin: '30px 0 4px' }} />
       <button className="row" onClick={() => setMoonOpen(true)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
-          <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" />
-        </svg>
+<Icon name="moon" size={22} />
         <span className="grow">Moon in {reading.moonSign}</span>
         <span className="muted small">{reading.moonPhaseName}</span>
-        <IconArrow size={18} />
+        <Icon name="next" size={20} />
       </button>
 
       <KeralaToday state={state} update={update} toast={toast} go={go} />
@@ -204,7 +203,7 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
             : 'Weekly and monthly overviews are part of Orbit Plus. Your daily reading stays free, always.'}
         </p>
         {!state.prefs.plus && (
-          <button className="btn ghost" onClick={() => go('profile', 'plus')}>See Orbit Plus</button>
+          <button className="btn ghost" onClick={() => go('profile', 'plus')}><Icon name="premium" size={18} /> See Orbit Plus</button>
         )}
       </div>
 

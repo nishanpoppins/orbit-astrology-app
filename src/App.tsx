@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOrbitState } from './store';
-import { IconBonds, IconJathakam, IconPanchangam, IconSun } from './components/art';
+import { Icon, type IconName } from './components/Icon';
 import { t } from './i18n';
 import PanchangamScreen from './screens/Kerala';
 import LiveScreen from './voice/LiveScreen';
@@ -18,11 +18,11 @@ const reducedMotion = () =>
   && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Tab = 'today' | 'chart' | 'bonds' | 'journal' | 'profile' | 'panchangam';
-const TABS: { id: Tab; labelKey: 'today' | 'jathakam' | 'porutham' | 'panchangam'; Icon: (p: { size?: number }) => JSX.Element }[] = [
-  { id: 'today', labelKey: 'today', Icon: IconSun },
-  { id: 'chart', labelKey: 'jathakam', Icon: IconJathakam },
-  { id: 'bonds', labelKey: 'porutham', Icon: IconBonds },
-  { id: 'panchangam', labelKey: 'panchangam', Icon: IconPanchangam },
+const TABS: { id: Tab; labelKey: 'today' | 'jathakam' | 'porutham' | 'panchangam'; icon: IconName }[] = [
+  { id: 'today', labelKey: 'today', icon: 'today' },
+  { id: 'chart', labelKey: 'jathakam', icon: 'jathakam' },
+  { id: 'bonds', labelKey: 'porutham', icon: 'porutham' },
+  { id: 'panchangam', labelKey: 'panchangam', icon: 'panchangam' },
 ];
 
 export default function App() {
@@ -130,23 +130,23 @@ export default function App() {
           <input aria-label={state.prefs.language === 'ml' ? 'താരയോട് ചോദിക്കാം' : 'Ask Thara'}
             placeholder={state.prefs.language === 'ml' ? 'താരയോട് ചോദിക്കാം…' : 'Ask Thara…'} />
           <button type="button" className="command-btn" aria-label="Camera"
-            onClick={() => { setVoiceOpen(true); setLiveMinimised(false); }}>📷</button>
-          <button type="submit" className="command-btn live" aria-label="Orbit Live">🎙</button>
+            onClick={() => { setVoiceOpen(true); setLiveMinimised(false); }}><Icon name="camera" size={22} /></button>
+          <button type="submit" className="command-btn live" aria-label="Orbit Live"><Icon name="live" size={22} /></button>
         </form>
       )}
       <nav className="bottomnav" aria-label="Primary">
-        {TABS.map(({ id, labelKey, Icon }) => (
+        {TABS.map(({ id, labelKey, icon }) => (
           <button key={id} className={`nav-item${tab === id ? ' active' : ''}`}
             aria-current={tab === id ? 'page' : undefined}
             onClick={() => go(id)}>
-            <Icon size={25} />
+            <Icon name={icon} size={24} />
             {t(state.prefs.language, labelKey)}
           </button>
         ))}
       </nav>
       {state.prefs.floatingMic && !voiceOpen && (
         <button className="floating-mic" aria-label="Orbit Voice"
-          onClick={() => setVoiceOpen(true)}>🎙</button>
+          onClick={() => setVoiceOpen(true)}><Icon name="mic" size={26} /></button>
       )}
       {voiceOpen && (
         <LiveScreen {...props} minimised={liveMinimised}

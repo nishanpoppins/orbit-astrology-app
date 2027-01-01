@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { computeChart, formatDegree } from '../services/astro';
 import { resolveDark, type Appearance } from '../theme/theme';
-import { IconCheck, OrbArt, Wordmark } from '../components/art';
+import { OrbArt, Wordmark } from '../components/art';
+import { Icon } from '../components/Icon';
 import {
   Face, NavRow, PersonForm, Sheet, SubHeader, ToggleRow,
   downloadJSON, personBirth, type ScreenProps,
@@ -37,7 +38,7 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
             <button key={o.id} role="radio" aria-checked={p.appearance === o.id}
               className={`appearance-option${p.appearance === o.id ? ' selected' : ''}`}
               onClick={() => setPref({ appearance: o.id, dark: resolveDark(o.id) })}>
-              {p.appearance === o.id && <span className="check">✓</span>}
+              {p.appearance === o.id && <span className="check"><Icon name="check" size={13} /></span>}
               <span className={`mini-preview ${o.cls}`} style={{ display: 'block' }}>
                 <span className="mp-date">SATURDAY</span>
                 <span className="mp-title" style={{ display: 'block' }}>Good morning</span>
@@ -53,11 +54,11 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
         </div>
         <div className="section" style={{ marginTop: 26 }}>
           <p className="label">Experience</p>
-          <ToggleRow label="Launch animation" sub="Solar system to your dashboard on open"
+          <ToggleRow icon="orbit" label="Launch animation" sub="Solar system to your dashboard on open"
             on={p.splash} onChange={(v) => setPref({ splash: v })} />
-          <ToggleRow label="Interactive 3D effects" sub="Glass responds to touch, idle motion"
+          <ToggleRow icon="cube" label="Interactive 3D effects" sub="Glass responds to touch, idle motion"
             on={p.motion} onChange={(v) => setPref({ motion: v })} />
-          <ToggleRow label="Device tilt effects" sub="Reflections follow your phone"
+          <ToggleRow icon="motion" label="Device tilt effects" sub="Reflections follow your phone"
             on={p.tilt} onChange={async (v) => {
               setPref({ tilt: v });
               if (v) {
@@ -66,9 +67,9 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
                 toast(ok ? 'Tilt on' : 'Tilt permission not granted on this device');
               }
             }} />
-          <ToggleRow label="Reduced motion" sub="Calm, still interface"
+          <ToggleRow icon="hold" label="Reduced motion" sub="Calm, still interface"
             on={p.reducedMotion} onChange={(v) => setPref({ reducedMotion: v })} />
-          <ToggleRow label="Haptic feedback" sub="Gentle taps on the glass"
+          <ToggleRow icon="speaker" label="Haptic feedback" sub="Gentle taps on the glass"
             on={p.haptics} onChange={(v) => setPref({ haptics: v })} />
         </div>
       </div>
@@ -115,9 +116,9 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
             </button>
           ))}
         </div>
-        <ToggleRow label="Show degrees" on={p.showDegrees}
+        <ToggleRow icon="compass" label="Show degrees" on={p.showDegrees}
           onChange={(v) => setPref({ showDegrees: v })} />
-        <ToggleRow label="Show aspect lines" on={p.showAspects}
+        <ToggleRow icon="constellation" label="Show aspect lines" on={p.showAspects}
           onChange={(v) => setPref({ showAspects: v })} />
       </div>
     );
@@ -148,7 +149,7 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
         {state.prefs.plus ? (
           <>
             <p className="body" style={{ textAlign: 'center' }}>
-              <IconCheck size={16} /> Orbit Plus is active ({state.prefs.plusPlan}, sandbox).
+              <Icon name="success" size={18} /> Orbit Plus is active ({state.prefs.plusPlan}, sandbox).
             </p>
             <button className="btn ghost wide" onClick={() => {
               update((s) => { s.prefs.plus = false; s.prefs.plusPlan = null; return s; });
@@ -226,15 +227,15 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
         </p>
       </div>
 
-      <NavRow label="Edit birth details" onClick={() => setPage('birth')} />
-      <NavRow label="Astrology system" value={p.system === 'sidereal' ? 'Sidereal · Lahiri' : 'Western tropical'}
+      <NavRow icon="profile" label="Edit birth details" onClick={() => setPage('birth')} />
+      <NavRow icon="sky" label="Astrology system" value={p.system === 'sidereal' ? 'Sidereal · Lahiri' : 'Western tropical'}
         onClick={() => setPage('chart-settings')} />
-      <NavRow label="Orbit Plus" value={p.plus ? `Active · ${p.plusPlan}` : 'Free plan'}
+      <NavRow icon="premium" label="Orbit Plus" value={p.plus ? `Active · ${p.plusPlan}` : 'Free plan'}
         onClick={() => setPage('plus')} />
 
       <div className="section" style={{ marginTop: 28 }}>
         <p className="label">Preferences</p>
-        <ToggleRow label="Daily reading notification" sub="A gentle morning nudge"
+        <ToggleRow icon="notification" label="Daily reading notification" sub="A gentle morning nudge"
           on={p.notifications} onChange={async (v) => {
             if (v && 'Notification' in window) {
               const perm = await Notification.requestPermission();
@@ -243,12 +244,13 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
             }
             setPref({ notifications: v });
           }} />
-        <NavRow label="Appearance"
+        <NavRow icon="theme" label="Appearance"
           value={p.appearance === 'dark' ? 'Dark' : p.appearance === 'light' ? 'Light' : 'System'}
           onClick={() => setPage('appearance')} />
         <div className="section" style={{ marginTop: 28 }}>
           <p className="label">{p.language === 'ml' ? 'ശബ്ദവും ഭാഷയും' : 'Voice & Language'}</p>
           <div className="row">
+            <span className="row-icon"><Icon name="headset" size={22} /></span>
             <span className="grow" style={{ fontSize: 16 }}>{p.language === 'ml' ? 'ശബ്ദം' : 'Voice'}</span>
             <span className="chip-row">
               <button className={`chip${p.voiceGender === 'female' ? ' on' : ''}`}
@@ -273,22 +275,22 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
             u.lang = p.language === 'ml' ? 'ml-IN' : 'en-IN';
             u.rate = p.voiceRate;
             window.speechSynthesis.speak(u);
-          }}>{p.language === 'ml' ? 'ശബ്ദം കേൾക്കാം' : 'Voice preview'}</button>
-          <ToggleRow label={p.language === 'ml' ? 'തത്സമയ സബ്ടൈറ്റിൽ' : 'Live subtitles'}
+          }}><Icon name="speaker" size={16} /> {p.language === 'ml' ? 'ശബ്ദം കേൾക്കാം' : 'Voice preview'}</button>
+          <ToggleRow icon="captions" label={p.language === 'ml' ? 'തത്സമയ സബ്ടൈറ്റിൽ' : 'Live subtitles'}
             on={p.subtitles} onChange={(v) => setPref({ subtitles: v })} />
-          <ToggleRow label={p.language === 'ml' ? 'ഫ്ലോട്ടിംഗ് മൈക്ക്' : 'Floating microphone'}
+          <ToggleRow icon="mic" label={p.language === 'ml' ? 'ഫ്ലോട്ടിംഗ് മൈക്ക്' : 'Floating microphone'}
             on={p.floatingMic} onChange={(v) => setPref({ floatingMic: v })} />
-          <ToggleRow label={p.language === 'ml' ? 'സംഭാഷണ ചരിത്രം' : 'Conversation history'}
+          <ToggleRow icon="history" label={p.language === 'ml' ? 'സംഭാഷണ ചരിത്രം' : 'Conversation history'}
             sub={p.language === 'ml' ? 'ഈ ഉപകരണത്തിൽ മാത്രം' : 'On this device only'}
             on={p.voiceHistory} onChange={(v) => setPref({ voiceHistory: v })} />
           <button className="text-btn" onClick={() => {
             localStorage.removeItem('orbit-voice-history');
             toast(p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ച്ചു' : 'Conversations deleted');
-          }}>{p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ക്കുക' : 'Delete conversations'}</button>
+          }}><Icon name="delete" size={16} /> {p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ക്കുക' : 'Delete conversations'}</button>
         </div>
-        <ToggleRow label="Journal lock" sub="Require unlock to open Journal"
+        <ToggleRow icon="lock" label="Journal lock" sub="Require unlock to open Journal"
           on={p.journalLock} onChange={(v) => setPref({ journalLock: v })} />
-        <ToggleRow label="3D motion & device tilt" sub="Glass responds to touch and tilt"
+        <ToggleRow icon="motion" label="3D motion & device tilt" sub="Glass responds to touch and tilt"
           on={p.motion} onChange={async (v) => {
             setPref({ motion: v });
             if (v) {
@@ -298,11 +300,12 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
                 : 'Motion on — tilt permission not granted on this device');
             }
           }} />
-        <ToggleRow label="Interactive 3D chart" sub="Off shows the minimal 2D chart"
+        <ToggleRow icon="cube" label="Interactive 3D chart" sub="Off shows the minimal 2D chart"
           on={p.chart3d} onChange={(v) => setPref({ chart3d: v })} />
-        <ToggleRow label="Launch animation" sub="Solar system to your dashboard on open"
+        <ToggleRow icon="orbit" label="Launch animation" sub="Solar system to your dashboard on open"
           on={p.splash} onChange={(v) => setPref({ splash: v })} />
         <div className="row">
+          <span className="row-icon"><Icon name="language" size={22} /></span>
           <span className="grow" style={{ fontSize: 16 }}>ഭാഷ / Language</span>
           <span className="chip-row">
             <button className={`chip${p.language === 'ml' ? ' on' : ''}`}
@@ -311,26 +314,26 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
               onClick={() => setPref({ language: 'en' })}>English</button>
           </span>
         </div>
-        <NavRow label={p.language === 'ml' ? 'ഡയറി' : 'Journal'}
+        <NavRow icon="journal" label={p.language === 'ml' ? 'ഡയറി' : 'Journal'}
           sub={p.language === 'ml' ? 'നിങ്ങളുടെ കുറിപ്പുകൾ' : 'Your reflections'}
           onClick={() => go('journal')} />
       </div>
 
       <div className="section" style={{ marginTop: 28 }}>
         <p className="label">Your data</p>
-        <NavRow label="Export account data" sub="Profile, bonds, journal, preferences (JSON)"
+        <NavRow icon="download" label="Export account data" sub="Profile, bonds, journal, preferences (JSON)"
           onClick={() => { downloadJSON('orbit-export.json', state); toast('Export downloaded'); }} />
-        <NavRow label="Help & support" onClick={() => setPage('help')} />
-        <NavRow label="Terms & privacy" onClick={() => setPage('legal')} />
+        <NavRow icon="help" label="Help & support" onClick={() => setPage('help')} />
+        <NavRow icon="privacy" label="Terms & privacy" onClick={() => setPage('legal')} />
       </div>
 
       <div style={{ display: 'grid', gap: 12, marginTop: 34 }}>
         <button className="btn ghost wide" onClick={() => { toast('Signed out — data stays on this device'); clearAll(); }}>
-          Sign out
+          <Icon name="logout" size={18} /> Sign out
         </button>
         <button className="btn ghost wide" style={{ color: 'var(--accent)' }}
           onClick={() => setConfirmDelete(true)}>
-          Delete account & all data
+          <Icon name="delete" size={18} /> Delete account & all data
         </button>
       </div>
       <p style={{ textAlign: 'center', marginTop: 30 }}><Wordmark size={20} /></p>

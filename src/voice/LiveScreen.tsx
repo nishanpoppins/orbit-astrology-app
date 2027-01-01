@@ -16,6 +16,7 @@ import {
 import { detectIntent, type VoiceIntent } from './intent';
 import { fmtTime } from '../screens/Kerala';
 import { personBirth, type ScreenProps } from '../screens/common';
+import { Icon } from '../components/Icon';
 import type { FluidHandle, LiveState } from '../three/fluid';
 
 interface Turn { who: 'user' | 'orbit'; text: string }
@@ -443,9 +444,9 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
         <span className={`live-dot ${live}`} />
         <span className="live-pill-label">Orbit Live</span>
         <button aria-label={live === 'muted' ? L('മൈക്ക് ഓൺ', 'Unmute') : L('മൈക്ക് മ്യൂട്ട്', 'Mute')}
-          onClick={toggleMute}>{live === 'muted' ? '🔇' : '🎙'}</button>
-        <button aria-label={L('വലുതാക്കുക', 'Expand')} onClick={() => setMinimised(false)}>⌃</button>
-        <button className="end" aria-label={L('അവസാനിപ്പിക്കുക', 'End')} onClick={endSession}>✕</button>
+          onClick={toggleMute}><Icon name={live === 'muted' ? 'mute' : 'mic'} size={20} /></button>
+        <button aria-label={L('വലുതാക്കുക', 'Expand')} onClick={() => setMinimised(false)}><Icon name="expand" size={20} /></button>
+        <button className="end" aria-label={L('അവസാനിപ്പിക്കുക', 'End')} onClick={endSession}><Icon name="hangup" size={20} /></button>
       </div>
     );
   }
@@ -454,16 +455,16 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     <div className={`live-screen${state.prefs.dark ? '' : ' light'}`} role="dialog" aria-label="Orbit Live">
       <div className="live-top">
         <button className="live-icon" aria-label={L('ചുരുക്കുക', 'Minimise')}
-          onClick={() => setMinimised(true)}>⌄</button>
+          onClick={() => setMinimised(true)}><Icon name="minimise" size={24} /></button>
         <div className="live-title">
           Orbit Live
           <span className="live-ai">AI · {L('താര', 'Thara')}</span>
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           <button className={`live-icon${captions ? ' on' : ''}`}
-            aria-label={L('ക്യാപ്ഷൻ', 'Captions')} onClick={() => setCaptions(!captions)}>CC</button>
+            aria-label={L('ക്യാപ്ഷൻ', 'Captions')} onClick={() => setCaptions(!captions)}><Icon name="captions" size={24} /></button>
           <button className="live-icon" aria-label={L('കൂടുതൽ', 'More options')}
-            onClick={() => setTextMode(!textMode)}>⌨</button>
+            onClick={() => setTextMode(!textMode)}><Icon name="keyboard" size={24} /></button>
         </div>
       </div>
 
@@ -494,7 +495,7 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
         {visual && !ended && (
           <div className="live-panel">
             <button className="live-panel-x" aria-label={L('അടയ്ക്കുക', 'Dismiss')}
-              onClick={() => setVisual(null)}>✕</button>
+              onClick={() => setVisual(null)}><Icon name="close" size={18} /></button>
             {visual === 'rahukalam' && pan.rahukalam && (
               <>
                 <p className="label">{L('രാഹുകാലം', 'Rahukalam')} · {loc.name.split(',')[0]}</p>
@@ -538,7 +539,7 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
                   {ml ? janma.nakshatra.ml : janma.nakshatra.en} · {ml ? rashiOf(moon.longitude).ml : rashiOf(moon.longitude).en}
                 </p>
                 <button className="text-btn" onClick={() => setMinimised(true)}>
-                  {L('ചുരുക്കി app-ൽ കാണാം', 'Minimise and browse')} ›
+                  {L('ചുരുക്കി app-ൽ കാണാം', 'Minimise and browse')} <Icon name="next" size={16} />
                 </button>
               </>
             )}
@@ -548,7 +549,7 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
         {cameraImg && (
           <div className="live-panel">
             <button className="live-panel-x" aria-label={L('അടയ്ക്കുക', 'Dismiss')}
-              onClick={() => setCameraImg(null)}>✕</button>
+              onClick={() => setCameraImg(null)}><Icon name="close" size={18} /></button>
             <img src={cameraImg} alt={L('ജാതക ഫോട്ടോ', 'Horoscope photo')}
               style={{ width: '100%', borderRadius: 14 }} />
             <p className="small muted">
@@ -567,12 +568,12 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
               {turns.filter((t) => t.who === 'user').length} {L('ചോദ്യങ്ങൾ', 'questions')}
             </p>
             <div style={{ display: 'grid', gap: 10, marginTop: 18, width: '100%' }}>
-              <button className="btn wide" onClick={onClose}>{L('തിരികെ app-ലേക്ക്', 'Back to Orbit')}</button>
+              <button className="btn wide" onClick={onClose}><Icon name="back" size={18} /> {L('തിരികെ app-ലേക്ക്', 'Back to Orbit')}</button>
               <button className="btn ghost wide" onClick={() => {
                 localStorage.removeItem('orbit-voice-history');
                 setTurns([]); turnsRef.current = [];
                 toast(L('സംഭാഷണം മായ്ച്ചു', 'Conversation deleted'));
-              }}>{L('സംഭാഷണം മായ്ക്കുക', 'Delete conversation')}</button>
+              }}><Icon name="delete" size={18} /> {L('സംഭാഷണം മായ്ക്കുക', 'Delete conversation')}</button>
             </div>
           </div>
         )}
@@ -586,7 +587,7 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
                 if (e.key === 'Enter') { handleQuestion(textInput); setTextInput(''); }
               }} />
             <button className="btn" onClick={() => { handleQuestion(textInput); setTextInput(''); }}>
-              {L('ചോദിക്കാം', 'Ask')}
+              <Icon name="send" size={18} /> {L('ചോദിക്കാം', 'Ask')}
             </button>
           </div>
         )}
@@ -606,16 +607,16 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
         <div className="live-controls">
           <button className={`live-ctl mic${live === 'muted' ? ' off' : ''}`}
             aria-label={live === 'muted' ? L('മൈക്ക് ഓൺ', 'Unmute') : L('മൈക്ക് മ്യൂട്ട്', 'Mute')}
-            onClick={toggleMute}>{live === 'muted' ? '🔇' : '🎙'}</button>
+            onClick={toggleMute}><Icon name={live === 'muted' ? 'mute' : 'mic'} size={28} /></button>
           <button className="live-ctl hold"
             aria-label={live === 'onHold' ? L('തുടരുക', 'Resume') : L('നിർത്തുക', 'Hold')}
-            onClick={toggleHold}>{live === 'onHold' ? '▶' : '⏸'}</button>
+            onClick={toggleHold}><Icon name={live === 'onHold' ? 'resume' : 'hold'} size={28} /></button>
           <button className="live-ctl camera"
             aria-label={L('ജാതകം കാണിക്കാം', 'Show a horoscope photo')}
-            onClick={() => fileRef.current?.click()}>📷</button>
+            onClick={() => fileRef.current?.click()}><Icon name="camera" size={28} /></button>
           <button className="live-ctl end"
             aria-label={L('സംഭാഷണം അവസാനിപ്പിക്കുക', 'End conversation')}
-            onClick={endSession}>📞</button>
+            onClick={endSession}><Icon name="hangup" size={28} /></button>
         </div>
       )}
     </div>

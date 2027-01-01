@@ -11,6 +11,7 @@ import {
 } from '../services/kerala';
 import { t } from '../i18n';
 import { Sheet, personBirth, type ScreenProps } from './common';
+import { Icon, type IconName } from '../components/Icon';
 
 export const fmtTime = (d: Date | null, tz: string, lang: Lang) => d
   ? new Intl.DateTimeFormat(lang === 'ml' ? 'ml-IN' : 'en-IN',
@@ -103,7 +104,7 @@ export function KeralaToday({ state, go }: ScreenProps) {
             <span className="h2">{ml ? janma.nakshatra.ml : janma.nakshatra.en}</span>
             <span className="muted small"> · {t(lang, 'janmaNakshatra')}</span>
           </span>
-          <span aria-hidden>›</span>
+          <Icon name="next" size={20} />
         </button>
         <p className="body muted">
           {ml
@@ -134,10 +135,10 @@ export function KeralaToday({ state, go }: ScreenProps) {
 
       <div className="section" style={{ display: 'grid', gap: 12 }}>
         <button className="btn wide" onClick={() => setAskOpen(true)}>
-          {t(lang, 'askOrbit')} — {ml ? 'നാളിനെക്കുറിച്ച് ചോദിക്കാം' : 'ask about your star'}
+          <Icon name="chat" size={18} /> {t(lang, 'askOrbit')} — {ml ? 'നാളിനെക്കുറിച്ച് ചോദിക്കാം' : 'ask about your star'}
         </button>
         <button className="btn ghost wide" onClick={() => go('journal')}>
-          {ml ? 'ഡയറി തുറക്കാം' : 'Open journal'}
+          <Icon name="journal" size={18} /> {ml ? 'ഡയറി തുറക്കാം' : 'Open journal'}
         </button>
       </div>
 
@@ -215,7 +216,7 @@ function AskOrbit({ state, onClose, janmaIdx, moonLon, pan, loc }: {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') ask(q); }} />
       </div>
-      <button className="btn wide" onClick={() => ask(q)}>{ml ? 'ചോദിക്കാം' : 'Ask'}</button>
+      <button className="btn wide" onClick={() => ask(q)}><Icon name="send" size={18} /> {ml ? 'ചോദിക്കാം' : 'Ask'}</button>
       {answer && <p className="body" style={{ marginTop: 18 }}>{answer}</p>}
     </Sheet>
   );
@@ -241,9 +242,9 @@ export default function PanchangamScreen({ state }: ScreenProps) {
   const date = new Date(now.getTime() + offset * 864e5);
   const p = offset === 0 ? pan
     : panchangam(date, loc.latitude, loc.longitude, loc.timeZone);
-  const el = (label: string, value: string, ends?: Date) => (
+  const el = (label: string, value: string, ends?: Date, icon?: IconName) => (
     <div className="kv" key={label}>
-      <span className="muted">{label}</span>
+      <span className="muted icon-inline">{icon && <Icon name={icon} size={17} />}{label}</span>
       <span>{value}{ends ? <span className="muted small"> · {fmtTime(ends, loc.timeZone, lang)} {ml ? 'വരെ' : 'until'}</span> : null}</span>
     </div>
   );
@@ -255,7 +256,7 @@ export default function PanchangamScreen({ state }: ScreenProps) {
           { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)}
         {' · '}{p.kollavarsham.year} {ml ? p.kollavarsham.month.ml : p.kollavarsham.month.en} {p.kollavarsham.day}
       </p>
-      <p className="small muted">{loc.name}</p>
+      <p className="small muted icon-inline"><Icon name="location" size={15} />{loc.name}</p>
       <div className="chip-row" style={{ margin: '16px 0' }}>
         {[[-1, ml ? 'ഇന്നലെ' : 'Yesterday'], [0, ml ? 'ഇന്ന്' : 'Today'], [1, ml ? 'നാളെ' : 'Tomorrow']]
           .map(([o, label]) => (
@@ -274,16 +275,16 @@ export default function PanchangamScreen({ state }: ScreenProps) {
       </div>
       <div className="section">
         <div className="section-head"><h3 className="h2">{ml ? 'ദിവസ വിശേഷങ്ങൾ' : 'Day details'}</h3></div>
-        {el(ml ? 'സൂര്യോദയം' : 'Sunrise', fmtTime(p.sunrise, loc.timeZone, lang))}
-        {el(ml ? 'സൂര്യാസ്തമയം' : 'Sunset', fmtTime(p.sunset, loc.timeZone, lang))}
+        {el(ml ? 'സൂര്യോദയം' : 'Sunrise', fmtTime(p.sunrise, loc.timeZone, lang), undefined, 'sun')}
+        {el(ml ? 'സൂര്യാസ്തമയം' : 'Sunset', fmtTime(p.sunset, loc.timeZone, lang), undefined, 'today')}
         {el(t(lang, 'rahukalam'), p.rahukalam
-          ? `${fmtTime(p.rahukalam[0], loc.timeZone, lang)} – ${fmtTime(p.rahukalam[1], loc.timeZone, lang)}` : '—')}
+          ? `${fmtTime(p.rahukalam[0], loc.timeZone, lang)} – ${fmtTime(p.rahukalam[1], loc.timeZone, lang)}` : '—', undefined, 'rahu')}
         {el(ml ? 'ഗുളികകാലം' : 'Gulikakalam', p.gulikakalam
           ? `${fmtTime(p.gulikakalam[0], loc.timeZone, lang)} – ${fmtTime(p.gulikakalam[1], loc.timeZone, lang)}` : '—')}
         {el(ml ? 'യമഗണ്ഡം' : 'Yamagandam', p.yamagandam
           ? `${fmtTime(p.yamagandam[0], loc.timeZone, lang)} – ${fmtTime(p.yamagandam[1], loc.timeZone, lang)}` : '—')}
-        {el(t(lang, 'moonRashi'), ml ? p.moonRashi.ml : p.moonRashi.en)}
-        {el(t(lang, 'janmaNakshatra'), ml ? janma.nakshatra.ml : janma.nakshatra.en)}
+        {el(t(lang, 'moonRashi'), ml ? p.moonRashi.ml : p.moonRashi.en, undefined, 'rashi')}
+        {el(t(lang, 'janmaNakshatra'), ml ? janma.nakshatra.ml : janma.nakshatra.en, undefined, 'nakshatra')}
       </div>
       <div className="section">
         <div className="section-head"><h3 className="h2">{ml ? 'പ്രധാന ദിവസങ്ങൾ' : 'Important days'}</h3></div>

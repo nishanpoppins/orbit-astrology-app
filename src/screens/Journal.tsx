@@ -1,7 +1,8 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { computeChart } from '../services/astro';
 import { dailyReading } from '../services/interpret';
-import { IconHeart, IconSearch, OrbArt } from '../components/art';
+import { OrbArt } from '../components/art';
+import { Icon } from '../components/Icon';
 import { Sheet, downloadJSON, fmtShort, personBirth, type ScreenProps } from './common';
 import { MOODS, type JournalEntry } from '../types';
 import { uid } from '../store';
@@ -79,7 +80,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
             toast(available ? 'Biometric check passed (demo)' : 'No biometric on this device — unlocked locally');
           } catch { toast('Unlocked locally'); }
           setLocked(false);
-        }}>Unlock</button>
+        }}><Icon name="lock" size={18} /> Unlock</button>
       </div>
     );
   }
@@ -89,19 +90,19 @@ export default function Journal({ state, update, toast }: ScreenProps) {
       <div className="toprow" style={{ alignItems: 'center' }}>
         <h1 className="title">Journal</h1>
         <button className="icon-btn" aria-label="Search journal" onClick={() => setSearchOpen(!searchOpen)}>
-          <IconSearch />
+          <Icon name="search" size={24} />
         </button>
       </div>
 
       {searchOpen && (
         <div style={{ marginTop: 14 }}>
           <div className="searchbar">
-            <IconSearch size={18} />
+            <Icon name="search" size={18} />
             <input value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder="Search entries, tags…" autoFocus />
           </div>
           <div className="chip-row" style={{ marginTop: 12 }}>
-            <button className={`chip${favOnly ? ' on' : ''}`} onClick={() => setFavOnly(!favOnly)}>Favourites</button>
+            <button className={`chip${favOnly ? ' on' : ''}`} onClick={() => setFavOnly(!favOnly)}><Icon name="heart" size={15} /> Favourites</button>
             {MOODS.map((m) => (
               <button key={m} className={`chip${moodFilter === m ? ' on' : ''}`}
                 onClick={() => setMoodFilter(moodFilter === m ? null : m)}>{m}</button>
@@ -115,8 +116,8 @@ export default function Journal({ state, update, toast }: ScreenProps) {
           <span className="h2">{monthLabel}</span>
         </button>
         <span style={{ display: 'flex' }}>
-          <button className="icon-btn" aria-label="Previous week" onClick={() => setWeekOffset(weekOffset - 1)}>‹</button>
-          <button className="icon-btn" aria-label="Next week" onClick={() => setWeekOffset(weekOffset + 1)}>›</button>
+          <button className="icon-btn" aria-label="Previous week" onClick={() => setWeekOffset(weekOffset - 1)}><Icon name="back" size={20} /></button>
+          <button className="icon-btn" aria-label="Next week" onClick={() => setWeekOffset(weekOffset + 1)}><Icon name="next" size={20} /></button>
         </span>
       </div>
       <div>
@@ -144,7 +145,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
           <span className="label">Today’s prompt</span>
         </div>
         <h2 className="h2" style={{ fontSize: 30, margin: '14px 0 20px' }}>{prompt}</h2>
-        <button className="btn" onClick={newEntry}>Write a note</button>
+        <button className="btn" onClick={newEntry}><Icon name="edit" size={18} /> Write a note</button>
       </div>
 
       <div className="section">
@@ -153,7 +154,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
           <button className="text-btn" onClick={() => {
             downloadJSON('orbit-journal.json', state.journal);
             toast('Journal exported as JSON');
-          }}>Export</button>
+          }}><Icon name="download" size={16} /> Export</button>
         </div>
         {visible.length === 0 && (
           <p className="body muted">Nothing here yet{query || moodFilter ? ' for that filter' : ''}. Your first note can be one honest sentence.</p>
@@ -167,7 +168,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
               <span style={{ display: 'block', fontSize: 16 }}>{e.title || 'Untitled'}</span>
               <span className="small muted">{fmtShort(e.dateKey)} · {e.mood}{e.favourite ? ' · favourite' : ''}</span>
             </span>
-            <span aria-hidden>›</span>
+            <Icon name="next" size={20} />
           </button>
         ))}
       </div>
@@ -278,7 +279,7 @@ function EntryEditor({ entry, motion, onClose, onAutosave, onSave, onDelete }: {
       </div>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <label className="btn ghost" style={{ cursor: 'pointer' }}>
-          {draft.photo ? 'Change photo' : 'Add photo'}
+          <Icon name="image" size={18} /> {draft.photo ? 'Change photo' : 'Add photo'}
           <input type="file" accept="image/*" hidden onChange={(e) => {
             const f = e.target.files?.[0]; if (!f) return;
             const r = new FileReader();
@@ -287,17 +288,17 @@ function EntryEditor({ entry, motion, onClose, onAutosave, onSave, onDelete }: {
           }} />
         </label>
         <button className="btn ghost" onClick={() => patch({ favourite: !draft.favourite })}>
-          <IconHeart size={17} filled={draft.favourite} /> {draft.favourite ? 'Favourited' : 'Favourite'}
+          <Icon name="heart" size={17} /> {draft.favourite ? 'Favourited' : 'Favourite'}
         </button>
       </div>
       {draft.photo && <img src={draft.photo} alt="" style={{ width: '100%', borderRadius: 18, marginTop: 16 }} />}
       <button className="btn wide" style={{ marginTop: 22 }}
         disabled={!draft.title.trim() && !draft.body.trim()}
         onClick={() => onSave({ ...draft, title: draft.title.trim() || 'Untitled' })}>
-        Save entry
+        <Icon name="check" size={18} /> Save entry
       </button>
       <button className="btn ghost wide" style={{ marginTop: 10, color: 'var(--accent)' }} onClick={onDelete}>
-        Delete entry
+        <Icon name="delete" size={18} /> Delete entry
       </button>
     </Sheet>
   );

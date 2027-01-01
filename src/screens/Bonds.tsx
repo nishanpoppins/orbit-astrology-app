@@ -1,7 +1,8 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { computeChart } from '../services/astro';
 import { bondSections, placementText } from '../services/interpret';
-import { DiscsArt, IconPlus } from '../components/art';
+import { DiscsArt } from '../components/art';
+import { Icon, type IconName } from '../components/Icon';
 import { PersonForm, Sheet, personBirth, type ScreenProps } from './common';
 import { demoPerson, uid } from '../store';
 import type { Person } from '../types';
@@ -11,10 +12,10 @@ import { t } from '../i18n';
 const Bonds3DView = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.Bonds3DView })));
 
-const SECTION_ICONS: Record<string, string> = {
-  Communication: '≈', 'Emotional rhythm': '◐', 'Love & affection': '♡',
-  'Shared values': '◇', Trust: '⬡', Friendship: '○○',
-  'Potential challenges': '△', 'Personal growth': '↗', 'Relationship dynamics': '◎',
+const SECTION_ICONS: Record<string, IconName> = {
+  Communication: 'chat', 'Emotional rhythm': 'phase', 'Love & affection': 'heart',
+  'Shared values': 'compass', Trust: 'privacy', Friendship: 'family',
+  'Potential challenges': 'warning', 'Personal growth': 'insights', 'Relationship dynamics': 'porutham',
 };
 
 export default function Bonds({ state, update, toast, go }: ScreenProps) {
@@ -52,7 +53,7 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
           if (freeLimit) { toast('Free plan includes one bond — Orbit Plus is unlimited'); go('profile', 'plus'); }
           else setAdding(true);
         }}>
-          <IconPlus size={26} />
+          <Icon name="add-person" size={26} />
         </button>
       </div>
 
@@ -61,7 +62,7 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
           <div style={{ maxWidth: 280, margin: '0 auto' }}><DiscsArt /></div>
           <h2 className="h2">No bonds yet</h2>
           <p className="body muted">Add someone you care about and Orbit will read the two charts together — privately, on this device.</p>
-          <button className="btn" onClick={() => setAdding(true)}>Add a person</button>
+          <button className="btn" onClick={() => setAdding(true)}><Icon name="add-person" size={18} /> Add a person</button>
         </div>
       ) : (
         <>
@@ -106,9 +107,9 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
               <div style={{ marginTop: 10 }}>
                 {bond.sections.map((s) => (
                   <button className="row" key={s.label} onClick={() => setOpenSection(s.label)}>
-                    <span style={{ width: 28, textAlign: 'center', fontSize: 17 }}>{SECTION_ICONS[s.label]}</span>
+                    <span className="row-icon"><Icon name={SECTION_ICONS[s.label] ?? 'porutham'} size={22} /></span>
                     <span className="grow" style={{ fontSize: 16 }}>{s.label}</span>
-                    <span aria-hidden>›</span>
+                    <Icon name="next" size={20} />
                   </button>
                 ))}
               </div>
@@ -124,7 +125,7 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
                   No scores, no percentages — aspects between two real charts, read plainly.
                 </p>
                 <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => setEditing(person)}>
-                  Edit {person.name}’s profile
+                  <Icon name="edit" size={18} /> Edit {person.name}’s profile
                 </button>
               </div>
             </>
@@ -245,8 +246,10 @@ function PoruthamSection({ state, person, mode, setMode }: {
       {factors.map((f) => (
         <div key={f.en} style={{ padding: '13px 0', borderBottom: '1px solid var(--divider)' }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
-            <span style={{ color: statusColor[f.status], fontWeight: 700, width: 16 }}>
-              {statusMark[f.status]}
+            <span style={{ color: statusColor[f.status], width: 16, display: 'inline-flex' }}>
+              {f.status === 'good' ? <Icon name="check" size={16} />
+                : f.status === 'caution' ? <Icon name="warning" size={16} />
+                : <span style={{ fontWeight: 700 }}>{statusMark[f.status]}</span>}
             </span>
             <span style={{ fontWeight: 500 }}>{ml ? f.ml : f.en}</span>
           </div>
