@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   ELEMENTS_OF_SIGN, MODALITY_OF_SIGN, SIGNS, computeChart, formatDegree,
   signOf, transitsAt, type Placement,
@@ -7,12 +7,15 @@ import { HOUSE_THEMES, SIGN_TRAITS, aspectText, ordinal, placementText } from '.
 import { IconEdit } from '../components/art';
 import { NavRow, Sheet, personBirth, type ScreenProps } from './common';
 
+const Chart3DView = lazy(() =>
+  import('../three/Orbit3D').then((m) => ({ default: m.Chart3DView })));
+
 const GLYPHS: Record<string, string> = {
   Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃',
   Saturn: '♄', Uranus: '♅', Neptune: '♆', Pluto: '♇', 'North Node': '☊',
 };
 
-export default function ChartScreen({ state, go }: ScreenProps) {
+export default function ChartScreen({ state, update, go }: ScreenProps) {
   const [selected, setSelected] = useState<Placement | null>(null);
   const [bigThree, setBigThree] = useState<string | null>(null);
   const [rotation, setRotation] = useState(0);
@@ -73,6 +76,28 @@ export default function ChartScreen({ state, go }: ScreenProps) {
         </button>
       </div>
 
+      <div className="chip-row" style={{ marginTop: 18 }} role="group" aria-label="Chart view">
+        <button className={`chip${state.prefs.chart3d ? ' on' : ''}`}
+          onClick={() => update((s) => { s.prefs.chart3d = true; return s; })}>
+          Interactive 3D
+        </button>
+        <button className={`chip${!state.prefs.chart3d ? ' on' : ''}`}
+          onClick={() => update((s) => { s.prefs.chart3d = false; return s; })}>
+          Minimal 2D
+        </button>
+      </div>
+      {state.prefs.chart3d ? (
+        <Suspense fallback={<div className="skeleton" style={{ height: 380, marginTop: 10 }} />}>
+          <Chart3DView
+            motion={state.prefs.motion}
+            placements={chart.placements}
+            ascendant={chart.ascendant}
+            aspects={state.prefs.showAspects ? chart.aspects : []}
+            selected={selected?.planet ?? null}
+            onSelect={setSelected}
+          />
+        </Suspense>
+      ) : (<>
       <div className="chart-wrap"
         onPointerDown={(e) => { drag.current = { x: e.clientX, rot: rotation }; }}
         onPointerMove={(e) => {
@@ -149,6 +174,12 @@ export default function ChartScreen({ state, go }: ScreenProps) {
         <button className="chip" onClick={() => go('profile', 'chart-settings')}>Chart settings</button>
       </div>
       <p className="tiny muted" style={{ textAlign: 'center' }}>Drag to rotate · tap a planet for its reading</p>
+      </>)}
+      {state.prefs.chart3d && (
+        <p className="tiny muted" style={{ textAlign: 'center', marginTop: 2 }}>
+          Drag to rotate · pinch to zoom · tap a planet · double-tap to reset
+        </p>
+      )}
 
       <div className="bigthree section" style={{ marginTop: 26 }}>
         {[

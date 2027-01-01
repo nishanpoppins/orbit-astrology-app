@@ -1,14 +1,18 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { computeChart, formatDegree, transitsAt } from '../services/astro';
 import { dailyReading, placementText } from '../services/interpret';
 import { HeroArt, IconArrow, IconHeart, IconShare, atmosphereNow } from '../components/art';
 import { Face, Sheet, SubHeader, fmtDate, personBirth, type ScreenProps } from './common';
 import { uid } from '../store';
 
+const GlassSun3D = lazy(() =>
+  import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
+
 export default function Today({ state, update, toast, go }: ScreenProps) {
   const [offset, setOffset] = useState(0); // reading day offset
   const [detail, setDetail] = useState(false);
   const [moonOpen, setMoonOpen] = useState(false);
+  const [influenceOpen, setInfluenceOpen] = useState(false);
   const chart = useMemo(
     () => computeChart(personBirth(state.me), { system: state.prefs.system, houseSystem: state.prefs.houseSystem }),
     [state.me, state.prefs.system, state.prefs.houseSystem],
@@ -45,7 +49,9 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
         <h1 className="title" style={{ margin: '10px 0 14px' }}>{reading.headline}</h1>
         <p className="body muted">{reading.summary}</p>
         <div className="hero" style={{ margin: '18px -24px 6px' }}>
-          <HeroArt atmosphere={atmosphereNow(readingDate)} />
+          <Suspense fallback={<HeroArt atmosphere={atmosphereNow(readingDate)} />}>
+            <GlassSun3D motion={state.prefs.motion} height={260} />
+          </Suspense>
         </div>
         {reading.body.map((para, i) => <p key={i} className="body">{para}</p>)}
         <div className="section">
@@ -116,7 +122,15 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
         </button>
       </div>
 
-      <div className="hero"><HeroArt atmosphere={atmosphereNow(now)} /></div>
+      <div className="hero">
+        <Suspense fallback={<HeroArt atmosphere={atmosphereNow(now)} />}>
+          <GlassSun3D motion={state.prefs.motion}
+            onLongPress={() => setInfluenceOpen(true)} />
+        </Suspense>
+      </div>
+      <p className="tiny muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>
+        Drag the glass · long-press for today’s main influence
+      </p>
 
       <p className="label" style={{ marginTop: 6 }}>Daily reading</p>
       <h2 className="title" style={{ fontSize: 34, margin: '8px 0 10px' }}>{reading.headline}</h2>
@@ -171,6 +185,19 @@ export default function Today({ state, update, toast, go }: ScreenProps) {
         )}
       </div>
 
+      {influenceOpen && (
+        <Sheet title="Today’s main influence" onClose={() => setInfluenceOpen(false)}>
+          {reading.keyTransits.length > 0 ? (
+            <>
+              <p className="label">{reading.keyTransits[0].a} {reading.keyTransits[0].type} natal {reading.keyTransits[0].b} · orb {reading.keyTransits[0].orb}°</p>
+              <p className="body" style={{ marginTop: 14 }}>{reading.focus[0].text}</p>
+            </>
+          ) : (
+            <p className="body">No tight transits today — a quiet sky. {reading.focus[0].text}</p>
+          )}
+          <button className="btn wide" onClick={() => setInfluenceOpen(false)}>Done</button>
+        </Sheet>
+      )}
       {moonOpen && (
         <Sheet title={`Moon in ${reading.moonSign}`} onClose={() => setMoonOpen(false)}>
           <p className="body">{placementText(transits.find((p) => p.planet === 'Moon')!)}</p>

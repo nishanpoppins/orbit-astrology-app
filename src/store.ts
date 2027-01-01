@@ -36,7 +36,7 @@ export function demoState(): OrbitState {
     prefs: {
       system: 'tropical', houseSystem: 'whole', showDegrees: true, showAspects: true,
       dark: false, notifications: false, language: 'English', journalLock: false,
-      plus: false, plusPlan: null,
+      plus: false, plusPlan: null, motion: true, chart3d: true,
     },
   };
 }
@@ -44,7 +44,11 @@ export function demoState(): OrbitState {
 function load(): OrbitState | null {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as OrbitState) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as OrbitState;
+    // merge newer preference defaults into older saved state
+    parsed.prefs = { ...demoState().prefs, ...parsed.prefs };
+    return parsed;
   } catch { return null; }
 }
 

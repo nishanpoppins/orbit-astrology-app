@@ -137,3 +137,47 @@ Generate store icon sets from it with your usual tooling.
 Orbit source: all rights reserved by the owner unless a LICENSE file says otherwise.
 Third-party: React, Vite, Supabase JS (MIT). JPL orbital elements are public data.
 Swiss Ephemeris is **not** bundled (AGPL/commercial) — see engine doc.
+
+## Interactive 3D (Three.js)
+
+Every hero illustration is a real-time Three.js glass sculpture, lazy-loaded
+so the first paint stays light:
+
+- **Today** — amber glass sphere behind a procedural ribbed-glass panel.
+  Drag it (spring return), tap for a light pulse + haptic, long-press for
+  today's main influence. Colour/lighting interpolate through the day
+  (morning peach → afternoon gold → evening terracotta → night smoky).
+  Scrolling sinks it behind the ribbed glass.
+- **Chart** — 3D astronomical sculpture: central sphere, concentric rings
+  with measurement ticks, planets at their calculated longitudes, aspect
+  lines, sign labels, animated reveal under two seconds. Drag to rotate,
+  pinch/wheel to zoom, tap a planet (camera moves in, others dim, bottom
+  sheet opens), double-tap to reset. Toggle with the minimal 2D chart.
+- **Bonds** — two glass discs (amber + smoky, tinted per profile). Drag
+  either disc; tap a disc for that person's Sun/Moon/Venus, tap the
+  overlap for a shared insight. Resting distance follows the balance of
+  soft vs hard synastry contacts — a visual metaphor, never a score.
+- **Journal** — each entry gets a procedural glass sculpture from its
+  mood + a saved seed, so it is identical on every reopen and morphs when
+  the mood changes. Drag to rotate with inertia. List thumbnails stay
+  lightweight 2D renders of the same seed (no multiple WebGL canvases).
+- **Onboarding** — welcome sphere with tap ripple, date ring, birth-time
+  lighting, glass globe that rotates to the birthplace with a marker,
+  chart generation (planets fly to their real positions), Big Three reveal.
+
+Implementation notes (`src/three/`): custom GLSL glass shader (fresnel rim,
+two studio lights, peach absorption, subtle chromatic dispersion) instead
+of transmission materials — no extra render pass, blends into the ivory
+background, holds 60fps on mid-range phones. Adaptive pixel ratio,
+rendering pauses off-screen/in background, one canvas at a time, full GPU
+disposal on unmount, `prefers-reduced-motion` respected, motion + device
+tilt can be disabled in Profile settings (tilt asks permission on iOS from
+a user gesture). If WebGL is unavailable or the context is lost, the
+original SVG artwork renders instead and the app stays fully usable.
+
+This is the web/PWA build, so the 3D layer is plain Three.js + React
+wrappers rather than React Three Fiber / Expo GL; the scene modules are
+platform-shaped so a native port can reuse the materials, palettes and
+interaction model. Screen transitions use shared-material continuity
+(matching glass, scale/opacity morph ~450ms) rather than one persistent
+canvas, keeping navigation instant and interruptible.

@@ -165,3 +165,11 @@ select.input{font-size:16px}
 .skeleton{background:linear-gradient(100deg,var(--surface) 40%,#fff8 50%,var(--surface) 60%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:16px}
 @keyframes shimmer{to{background-position:-200% 0}}
 .sheet .btn.wide{position:sticky;bottom:0;box-shadow:0 -8px 18px color-mix(in srgb,var(--bg) 82%,transparent)}
+
+/* 3D scenes + connected screen transitions */
+.scene3d{animation:sceneIn .55s cubic-bezier(.32,.72,.24,1) both}
+@keyframes sceneIn{from{opacity:0;transform:scale(.965) translateY(10px)}to{opacity:1;transform:none}}
+.screen-enter{animation:screenIn .45s cubic-bezier(.32,.72,.24,1) both}
+@keyframes screenIn{from{opacity:.35;transform:scale(.992)}to{opacity:1;transform:none}}
+.scene3d canvas{cursor:grab}
+.scene3d canvas:active{cursor:grabbing}

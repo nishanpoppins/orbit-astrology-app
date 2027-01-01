@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { computeChart } from '../services/astro';
 import { dailyReading } from '../services/interpret';
 import { IconHeart, IconSearch, OrbArt } from '../components/art';
@@ -7,6 +7,13 @@ import { MOODS, type JournalEntry } from '../types';
 import { uid } from '../store';
 
 const keyOf = (d: Date) => d.toISOString().slice(0, 10);
+const hashSeed = (str: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+};
+const JournalSculpture3D = lazy(() =>
+  import('../three/Orbit3D').then((m) => ({ default: m.JournalSculpture3D })));
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function Journal({ state, update, toast }: ScreenProps) {
@@ -46,7 +53,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
   const newEntry = () => setEditing({
     id: uid(), title: '', body: '', dateKey: selected,
     createdAt: Date.now(), updatedAt: Date.now(), mood: 'Calm',
-    tags: [], favourite: false,
+    tags: [], favourite: false, seed: Math.floor(Math.random() * 2 ** 31),
   });
 
   const saveEntry = (entry: JournalEntry, silent = false) => {
@@ -154,7 +161,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
         {visible.map((e, i) => (
           <button className="row" key={e.id} onClick={() => setEditing(e)}>
             <span className="thumb">
-              {e.photo ? <img src={e.photo} alt="" /> : <OrbArt seed={i + e.title.length} small />}
+              {e.photo ? <img src={e.photo} alt="" /> : <OrbArt seed={(e.seed ?? hashSeed(e.id + e.dateKey)) % 97} small />}
             </span>
             <span className="grow">
               <span style={{ display: 'block', fontSize: 16 }}>{e.title || 'Untitled'}</span>
@@ -187,6 +194,7 @@ export default function Journal({ state, update, toast }: ScreenProps) {
       {editing && (
         <EntryEditor
           entry={editing}
+          motion={state.prefs.motion}
           onClose={() => setEditing(null)}
           onAutosave={(e) => { setEditing(e); saveEntry(e, true); }}
           onSave={(e) => { saveEntry(e); setEditing(null); }}
@@ -223,8 +231,9 @@ function MonthGrid({ anchor, selected, entryDays, onPick }: {
   );
 }
 
-function EntryEditor({ entry, onClose, onAutosave, onSave, onDelete }: {
+function EntryEditor({ entry, motion, onClose, onAutosave, onSave, onDelete }: {
   entry: JournalEntry;
+  motion: boolean;
   onClose: () => void;
   onAutosave: (e: JournalEntry) => void;
   onSave: (e: JournalEntry) => void;
@@ -238,6 +247,13 @@ function EntryEditor({ entry, onClose, onAutosave, onSave, onDelete }: {
   };
   return (
     <Sheet title={entry.title ? 'Entry' : 'New entry'} onClose={onClose}>
+      <Suspense fallback={<div style={{ width: 130, margin: '0 auto' }}><OrbArt seed={2} /></div>}>
+        <JournalSculpture3D motion={motion} mood={draft.mood}
+          seedKey={draft.id + draft.dateKey} seed={draft.seed} height={190} />
+      </Suspense>
+      <p className="tiny muted" style={{ textAlign: 'center', margin: '0 0 8px' }}>
+        This entry’s glass form · drag to rotate · changes with mood
+      </p>
       <input className="input" style={{ fontFamily: 'var(--serif)', fontSize: 28 }}
         value={draft.title} placeholder="Title"
         onChange={(e) => patch({ title: e.target.value })} />

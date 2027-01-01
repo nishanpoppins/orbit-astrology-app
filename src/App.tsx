@@ -35,6 +35,15 @@ export default function App() {
     document.documentElement.dataset.dark = String(state?.prefs.dark ?? false);
   }, [state?.prefs.dark]);
 
+  useEffect(() => {
+    const onHash = () => {
+      const h = location.hash.replace('#/', '') as Tab;
+      if (['today', 'chart', 'bonds', 'journal', 'profile'].includes(h)) setTab(h);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   const go = (next: string, nextSub?: string) => {
     setTab(next as Tab);
     setSub(nextSub ?? null);
@@ -55,10 +64,10 @@ export default function App() {
   const props = { state, update, toast, go };
   return (
     <div className="phone">
-      {tab === 'today' && <Today {...props} />}
-      {tab === 'chart' && <ChartScreen {...props} />}
-      {tab === 'bonds' && <Bonds {...props} />}
-      {tab === 'journal' && <Journal {...props} />}
+      {tab === 'today' && <div key="today" className="screen-enter"><Today {...props} /></div>}
+      {tab === 'chart' && <div key="chart" className="screen-enter"><ChartScreen {...props} /></div>}
+      {tab === 'bonds' && <div key="bonds" className="screen-enter"><Bonds {...props} /></div>}
+      {tab === 'journal' && <div key="journal" className="screen-enter"><Journal {...props} /></div>}
       {tab === 'profile' && (
         <Profile key={sub ?? 'root'} {...props} sub={sub} clearAll={() => { clear(); go('today'); }} />
       )}

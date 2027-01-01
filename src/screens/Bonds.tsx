@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import { computeChart } from '../services/astro';
-import { bondSections } from '../services/interpret';
+import { bondSections, placementText } from '../services/interpret';
 import { DiscsArt, IconPlus } from '../components/art';
 import { PersonForm, Sheet, personBirth, type ScreenProps } from './common';
 import { demoPerson, uid } from '../store';
 import type { Person } from '../types';
+
+const Bonds3DView = lazy(() =>
+  import('../three/Orbit3D').then((m) => ({ default: m.Bonds3DView })));
 
 const SECTION_ICONS: Record<string, string> = {
   Communication: '≈', 'Emotional rhythm': '◐', 'Love & affection': '♡',
@@ -17,17 +20,22 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Person | null>(null);
   const [openSection, setOpenSection] = useState<string | null>(null);
+  const [discInfo, setDiscInfo] = useState<'me' | 'them' | 'shared' | null>(null);
 
   const person = state.people.find((p) => p.id === selectedId) ?? state.people[0] ?? null;
-  const bond = useMemo(() => {
+  const bondData = useMemo(() => {
     if (!person) return null;
     const opts = { system: state.prefs.system, houseSystem: state.prefs.houseSystem };
-    return bondSections(
-      computeChart(personBirth(state.me), opts),
-      computeChart(personBirth(person), opts),
-      state.me.name, person.name,
-    );
+    const mine = computeChart(personBirth(state.me), opts);
+    const theirs = computeChart(personBirth(person), opts);
+    const bond = bondSections(mine, theirs, state.me.name, person.name);
+    const soft = bond.synastry.filter((a) => a.type === 'trine' || a.type === 'sextile' || a.type === 'conjunction').length;
+    const hard = bond.synastry.filter((a) => a.type === 'square' || a.type === 'opposition').length;
+    // visual metaphor only: more soft contacts, discs rest closer
+    const harmony = Math.min(1, Math.max(0.15, 0.5 + (soft - hard) * 0.07));
+    return { bond, mine, theirs, harmony };
   }, [person, state.me, state.prefs.system, state.prefs.houseSystem]);
+  const bond = bondData?.bond ?? null;
 
   const freeLimit = !state.prefs.plus && state.people.length >= 1;
 
@@ -66,7 +74,20 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
             ))}
           </div>
 
-          <DiscsArt />
+          {person && bondData && (
+            <Suspense fallback={<DiscsArt />}>
+              <Bonds3DView
+                motion={state.prefs.motion}
+                harmony={bondData.harmony}
+                personKey={person.id}
+                onDisc={(who) => setDiscInfo(who)}
+                onIntersection={() => setDiscInfo('shared')}
+              />
+            </Suspense>
+          )}
+          <p className="tiny muted" style={{ textAlign: 'center', margin: 0 }}>
+            Drag a disc · tap the overlap for a shared insight
+          </p>
 
           {person && bond && (
             <>
@@ -134,6 +155,35 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
               setEditing(null); setSelectedId(null); toast('Profile deleted');
             }}
           />
+        </Sheet>
+      )}
+      {discInfo && person && bond && bondData && (
+        <Sheet
+          title={discInfo === 'shared' ? 'Where you meet'
+            : discInfo === 'me' ? `You, ${state.me.name}` : person.name}
+          onClose={() => setDiscInfo(null)}>
+          {discInfo === 'shared' ? (
+            <>
+              <p className="body">{bond.headline}</p>
+              <p className="body muted">
+                {bond.sections.find((x) => x.label === 'Friendship')?.text}
+              </p>
+            </>
+          ) : (
+            <>
+              {(['Sun', 'Moon', 'Venus'] as const).map((name) => {
+                const chart = discInfo === 'me' ? bondData.mine : bondData.theirs;
+                const p = chart.placements.find((x) => x.planet === name)!;
+                return (
+                  <div key={name} style={{ marginBottom: 14 }}>
+                    <p className="label">{name} in {p.sign}</p>
+                    <p className="body" style={{ margin: '6px 0 0' }}>{placementText(p)}</p>
+                  </div>
+                );
+              })}
+            </>
+          )}
+          <button className="btn wide" onClick={() => setDiscInfo(null)}>Done</button>
         </Sheet>
       )}
       {openSection && bond && (

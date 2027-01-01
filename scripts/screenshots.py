@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     for screen in SCREENS:
         page.goto("about:blank")
         page.goto(f"http://127.0.0.1:{port}/?demo=1#/{screen}")
-        page.wait_for_timeout(1400)
+        page.wait_for_timeout(2400)
         page.screenshot(path=os.path.join(OUT, f"orbit-{screen}.png"))
         print("captured", screen)
     if errors:

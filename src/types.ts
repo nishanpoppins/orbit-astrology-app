@@ -26,6 +26,7 @@ export interface JournalEntry {
   favourite: boolean;
   photo?: string;
   linkedReading?: string;
+  seed?: number;         // sculpture seed, saved so the 3D form is stable
 }
 
 export interface Preferences {
@@ -39,6 +40,8 @@ export interface Preferences {
   journalLock: boolean;
   plus: boolean;
   plusPlan: 'monthly' | 'annual' | null;
+  motion: boolean;       // 3D idle motion + device tilt
+  chart3d: boolean;      // interactive 3D chart vs minimal 2D
 }
 
 export interface OrbitState {

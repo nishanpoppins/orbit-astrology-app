@@ -188,6 +188,18 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
           on={p.dark} onChange={(v) => setPref({ dark: v })} />
         <ToggleRow label="Journal lock" sub="Require unlock to open Journal"
           on={p.journalLock} onChange={(v) => setPref({ journalLock: v })} />
+        <ToggleRow label="3D motion & device tilt" sub="Glass responds to touch and tilt"
+          on={p.motion} onChange={async (v) => {
+            setPref({ motion: v });
+            if (v) {
+              const { requestTiltPermission } = await import('../three/core');
+              const ok = await requestTiltPermission();
+              toast(ok ? 'Motion on — tilt your phone over the glass'
+                : 'Motion on — tilt permission not granted on this device');
+            }
+          }} />
+        <ToggleRow label="Interactive 3D chart" sub="Off shows the minimal 2D chart"
+          on={p.chart3d} onChange={(v) => setPref({ chart3d: v })} />
         <div className="row">
           <span className="grow" style={{ fontSize: 16 }}>Language</span>
           <select value={p.language} onChange={(e) => setPref({ language: e.target.value })}

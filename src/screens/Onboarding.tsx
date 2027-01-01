@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { computeChart, signOf } from '../services/astro';
 import { cityLabel } from '../services/cities';
 import { HeroArt, OrbArt, Wordmark } from '../components/art';
 import { CityField, personBirth } from './common';
 import { demoPerson, demoState } from '../store';
 import { INTERESTS, type OrbitState, type Person } from '../types';
+
+const GlassSun3D = lazy(() =>
+  import('../three/Orbit3D').then((m) => ({ default: m.GlassSun3D })));
+const Onboarding3DView = lazy(() =>
+  import('../three/Orbit3D').then((m) => ({ default: m.Onboarding3DView })));
 
 const LOAD_LINES = [
   'Finding your planetary positions',
@@ -71,7 +76,12 @@ export default function Onboarding({ onDone, toast }: {
         <div style={{ paddingTop: 30 }}>
           <Wordmark size={34} />
           <h1 className="display" style={{ margin: '26px 0 6px' }}>A little more<br />understanding.</h1>
-          <div className="hero"><HeroArt /></div>
+          <div className="hero">
+            <Suspense fallback={<HeroArt />}>
+              <GlassSun3D motion variant="welcome" height={300} />
+            </Suspense>
+          </div>
+          <p className="tiny muted" style={{ textAlign: 'center' }}>Touch the glass</p>
           <p className="body muted">Personal astrology, relationships and reflection — calm, minimal, yours.</p>
         </div>,
         { label: 'Get started' },
@@ -80,6 +90,9 @@ export default function Onboarding({ onDone, toast }: {
       return shell(
         <>
           <h1 className="title">What should<br />we call you?</h1>
+          <Suspense fallback={null}>
+            <Onboarding3DView motion kind="mini" height={170} />
+          </Suspense>
           <div className="field">
             <input className="input" style={{ fontSize: 26 }} value={me.name} autoFocus
               placeholder="Your name" onChange={(e) => set({ name: e.target.value })} />
@@ -94,6 +107,9 @@ export default function Onboarding({ onDone, toast }: {
       return shell(
         <>
           <h1 className="title">When were<br />you born?</h1>
+          <Suspense fallback={null}>
+            <Onboarding3DView motion kind="date" height={190} dateKey={me.date} />
+          </Suspense>
           <div className="field">
             <input className="input" type="date" value={me.date}
               max={new Date().toISOString().slice(0, 10)}
@@ -106,6 +122,10 @@ export default function Onboarding({ onDone, toast }: {
       return shell(
         <>
           <h1 className="title">What time<br />were you born?</h1>
+          <Suspense fallback={null}>
+            <Onboarding3DView motion kind="time" height={190}
+              hour={me.time ? Number(me.time.slice(0, 2)) + Number(me.time.slice(3, 5)) / 60 : 12} />
+          </Suspense>
           <p className="body muted">
             Birth time sets your rising sign and houses — the part of the chart that changes
             fastest. Even an approximate time helps; unknown is fine too, Orbit just won’t guess.
@@ -133,6 +153,11 @@ export default function Onboarding({ onDone, toast }: {
       return shell(
         <>
           <h1 className="title">Where were<br />you born?</h1>
+          <Suspense fallback={null}>
+            <Onboarding3DView motion kind="globe" height={230}
+              lat={me.place ? me.latitude : undefined}
+              lon={me.place ? me.longitude : undefined} />
+          </Suspense>
           <div className="field">
             <CityField value={me.place} onPick={(c) => set({
               place: cityLabel(c), latitude: c.lat, longitude: c.lon, timeZone: c.tz,
@@ -151,6 +176,9 @@ export default function Onboarding({ onDone, toast }: {
       return shell(
         <>
           <h1 className="title">What would you<br />like to explore?</h1>
+          <Suspense fallback={null}>
+            <Onboarding3DView motion kind="mini" height={170} />
+          </Suspense>
           <div className="chip-row" style={{ marginTop: 28 }}>
             {INTERESTS.map((i) => (
               <button key={i} className={`chip${interests.includes(i) ? ' on' : ''}`}
@@ -167,12 +195,10 @@ export default function Onboarding({ onDone, toast }: {
     case 6:
       return shell(
         <div style={{ textAlign: 'center', paddingTop: 40 }}>
-          <div className="orbit-anim">
-            <div className="ringline" /><div className="ringline r2" />
-            <div className="sat"><span style={{ position: 'absolute', top: -14, left: '50%', width: 30, height: 30, borderRadius: '50%', overflow: 'hidden' }}><OrbArt seed={0} small /></span></div>
-            <div className="sat s2"><span style={{ position: 'absolute', bottom: -10, left: '50%', width: 20, height: 20, borderRadius: '50%', overflow: 'hidden' }}><OrbArt seed={3} small /></span></div>
-            <span style={{ position: 'absolute', inset: '84px', borderRadius: '50%', overflow: 'hidden' }}><OrbArt seed={1} small /></span>
-          </div>
+          <Suspense fallback={<div className="skeleton" style={{ height: 300 }} />}>
+            <Onboarding3DView motion kind="generation" height={300}
+              placements={chart?.placements ?? []} />
+          </Suspense>
           <h2 className="h2">{LOAD_LINES[loadLine]}…</h2>
           <p className="small muted">Real positions, calculated on this device.</p>
         </div>,
@@ -187,6 +213,9 @@ export default function Onboarding({ onDone, toast }: {
             {sun?.sign} Sun,<br />{moon?.sign} Moon
             {chart?.ascendant !== null && chart ? <>,<br />{signOf(chart.ascendant)} rising</> : ''}
           </h1>
+          <Suspense fallback={null}>
+            <Onboarding3DView motion kind="bigthree" height={220} />
+          </Suspense>
           <p className="body muted">
             {chart?.ascendant === null
               ? 'Without a birth time there is no rising sign to show — add one later in settings and Orbit will calculate it.'
