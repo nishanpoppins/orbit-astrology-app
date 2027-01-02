@@ -41,6 +41,29 @@
       } catch (e) {}
     </script>
     <div id="root"></div>
+    <script>
+      // Never trap the user on a black static splash: if the app bundle
+      // failed to load (e.g. stale cache after a deploy), reload once
+      // with a cache-busting query, then give up gracefully.
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (root && root.childElementCount > 0) return;
+        try {
+          if (!sessionStorage.getItem('orbit-boot-retry')) {
+            sessionStorage.setItem('orbit-boot-retry', '1');
+            var u = new URL(location.href);
+            u.searchParams.set('fresh', Date.now().toString(36));
+            location.replace(u.toString());
+            return;
+          }
+        } catch (e) {}
+        var ss = document.getElementById('static-splash');
+        if (ss) ss.innerHTML = '<span style="font-family:Georgia,serif;font-size:17px;'
+          + 'color:#F5F1EB;text-align:center;padding:0 32px">Orbit load ആയില്ല — '
+          + 'internet നോക്കി page refresh ചെയ്യൂ.<br>Orbit could not load — check '
+          + 'your connection and refresh.</span>';
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

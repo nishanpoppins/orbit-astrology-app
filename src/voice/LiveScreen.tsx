@@ -7,7 +7,7 @@
  * provider (Gemini Live / OpenAI Realtime over WebRTC with
  * server-issued short-lived tokens) can replace this pipeline.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { computeChart, moonPhase, transitsAt } from '../services/astro';
 import {
   GRAHAS, NAKSHATRAS, kollavarsham, nakshatraOf, nextStarBirthday,
@@ -23,7 +23,78 @@ import { LocalLiveClient, type LocalLiveState } from './localLive';
 interface Turn { who: 'user' | 'orbit'; text: string }
 type Visual = 'rahukalam' | 'dasha' | 'moon' | 'porutham' | 'chart' | null;
 
-export default function LiveScreen({ state, update, toast, go, onClose, minimised, setMinimised }: ScreenProps & {
+/** iOS Safari: holding a getUserMedia stream while webkitSpeechRecognition
+ * runs can block recognition entirely, so on iOS we never open one. */
+const IS_IOS = typeof navigator !== 'undefined' && (
+  /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+/** Recognition errors that will not fix themselves by restarting. */
+const FATAL_RECOG_ERRORS = new Set([
+  'not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported',
+]);
+const MAX_RESTART_ATTEMPTS = 5;
+
+type LiveProps = ScreenProps & {
+  onClose: () => void;
+  minimised: boolean;
+  setMinimised: (v: boolean) => void;
+};
+
+/** A render crash inside Live must never blank the whole app: show the
+ * title, a plain message, retry (remount) and a way back. */
+class LiveBoundary extends Component<
+  { lang: string; onClose: () => void; children: ReactNode },
+  { failed: boolean; attempt: number }
+> {
+  state = { failed: false, attempt: 0 };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) {
+      return <div key={this.state.attempt} style={{ display: 'contents' }}>{this.props.children}</div>;
+    }
+    const ml = this.props.lang === 'ml';
+    return (
+      <div className="live-screen" role="alertdialog" aria-label="Orbit Live">
+        <div className="live-top">
+          <span style={{ width: 44 }} />
+          <div className="live-title">Orbit Live
+            <span className="live-ai">AI · {ml ? 'താര' : 'Thara'}</span>
+          </div>
+          <span style={{ width: 44 }} />
+        </div>
+        <div className="live-centre">
+          <p className="live-headline" style={{ fontSize: 30 }}>
+            {ml ? 'എന്തോ തകരാറായി' : 'Something went wrong'}
+          </p>
+          <p className="live-sub">
+            {ml ? 'Orbit Live തുറക്കാനായില്ല. വീണ്ടും ശ്രമിക്കാം, അല്ലെങ്കിൽ തിരികെ പോകാം.'
+              : 'Orbit Live could not open. Try again, or go back.'}
+          </p>
+          <div style={{ display: 'grid', gap: 10, marginTop: 22, width: '100%', maxWidth: 400 }}>
+            <button className="btn wide"
+              onClick={() => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }))}>
+              {ml ? 'വീണ്ടും ശ്രമിക്കാം' : 'Try again'}
+            </button>
+            <button className="btn ghost wide" onClick={this.props.onClose}>
+              {ml ? 'തിരികെ app-ലേക്ക്' : 'Back to Orbit'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
+export default function LiveScreen(props: LiveProps) {
+  return (
+    <LiveBoundary lang={props.state.prefs.language} onClose={props.onClose}>
+      <LiveScreenInner {...props} />
+    </LiveBoundary>
+  );
+}
+
+function LiveScreenInner({ state, update, toast, go, onClose, minimised, setMinimised }: ScreenProps & {
   onClose: () => void;
   minimised: boolean;
   setMinimised: (v: boolean) => void;
@@ -41,9 +112,18 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
   const [textInput, setTextInput] = useState('');
   const [cameraImg, setCameraImg] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [micError, setMicError] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fluidRef = useRef<FluidHandle | null>(null);
-  const recogRef = useRef<{ stop: () => void } | null>(null);
+  const recogRef = useRef<{ start: () => void; stop: () => void } | null>(null);
+  const utterRef = useRef<SpeechSynthesisUtterance | null>(null);
+  // Device-session bookkeeping: whether recognition should be running,
+  // a generation counter so stale recognisers cannot restart themselves,
+  // and bounded restart backoff so failures surface instead of looping.
+  const sessionWantedRef = useRef(false);
+  const sessionGenRef = useRef(0);
+  const restartTimerRef = useRef<number | null>(null);
+  const restartAttemptsRef = useRef(0);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const liveRef = useRef(live);
@@ -84,6 +164,18 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
   }, [minimised]);
   useEffect(() => { fluidRef.current?.setState(live); }, [live]);
   useEffect(() => { fluidRef.current?.setDark(state.prefs.dark); }, [state.prefs.dark]);
+  // iOS has no analyser stream (see IS_IOS), so while listening the
+  // fluid gets a gentle ambient level only — not a claimed mic level.
+  // Speaking amplitude still comes from speechSynthesis boundaries.
+  useEffect(() => {
+    if (!IS_IOS || live !== 'listening' || mode !== 'device') return;
+    let tick = 0;
+    const id = window.setInterval(() => {
+      tick += 1;
+      fluidRef.current?.setAmplitude(0.16 + 0.07 * Math.sin(tick / 3));
+    }, 140);
+    return () => window.clearInterval(id);
+  }, [live, mode]);
 
   const pushTurn = (turn: Turn) => {
     const next = [...turnsRef.current, turn];
@@ -110,11 +202,20 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
       ? femaleHints : maleHints).test(v.name)) ?? pool[0] ?? null;
     utter.onboundary = () => fluidRef.current?.setAmplitude(0.5 + Math.random() * 0.45);
     utter.onend = () => {
+      if (utterRef.current === utter) utterRef.current = null;
       if (liveRef.current === 'speaking') setLive('listening');
       after?.();
     };
-    utter.onerror = () => { if (liveRef.current === 'speaking') setLive('listening'); };
+    utter.onerror = () => {
+      if (utterRef.current === utter) utterRef.current = null;
+      if (liveRef.current === 'speaking') setLive('listening');
+    };
     setLive('speaking');
+    // Keep a reference: iOS Safari can garbage-collect an unreferenced
+    // utterance mid-speech and cut Thara off. resume() clears the
+    // iOS "paused synthesis" bug before speaking.
+    utterRef.current = utter;
+    window.speechSynthesis.resume();
     window.speechSynthesis.speak(utter);
   };
 
@@ -296,16 +397,68 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
   };
 
   /* ---- continuous listening with interruption VAD ---- */
+  const clearRestartTimer = () => {
+    if (restartTimerRef.current != null) {
+      window.clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
+  };
+
   const stopAll = () => {
-    recogRef.current?.stop();
+    sessionWantedRef.current = false;
+    sessionGenRef.current += 1;
+    clearRestartTimer();
+    try { recogRef.current?.stop(); } catch { /* already stopped */ }
+    recogRef.current = null;
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     streamRef.current = null;
     void audioCtxRef.current?.close().catch(() => undefined);
     audioCtxRef.current = null;
+    utterRef.current = null;
     window.speechSynthesis?.cancel();
   };
 
+  /** Recognition failed in a way restarting cannot fix: stop the loop,
+   * say so plainly, and open text mode so the user is never stuck. */
+  const failMic = (message: string) => {
+    sessionWantedRef.current = false;
+    clearRestartTimer();
+    try { recogRef.current?.stop(); } catch { /* already stopped */ }
+    setPartial('');
+    setLive('error');
+    setMicError(message);
+    setTextMode(true);
+  };
+
+  const micErrorMessage = (code: string): string => {
+    switch (code) {
+      case 'not-allowed':
+        return L('മൈക്ക് അനുമതി ലഭിച്ചില്ല. Safari ക്രമീകരണങ്ങളിൽ ഈ സൈറ്റിന് മൈക്ക് അനുവദിച്ച് വീണ്ടും ശ്രമിക്കൂ. അതുവരെ ടൈപ്പ് ചെയ്ത് ചോദിക്കാം.',
+          'Microphone permission was not granted. Allow the microphone for this site in Safari settings, then try again. You can type meanwhile.');
+      case 'service-not-allowed':
+      case 'language-not-supported':
+        return L('ഈ ബ്രൗസറിൽ ശബ്ദ തിരിച്ചറിയൽ അനുവദിച്ചിട്ടില്ല. ടൈപ്പ് ചെയ്ത് ചോദിക്കാം, അല്ലെങ്കിൽ മൈക്ക് വീണ്ടും ശ്രമിക്കാം.',
+          'Speech recognition is not allowed in this browser. You can type instead, or try the microphone again.');
+      case 'audio-capture':
+        return L('മൈക്ക് കണ്ടെത്താനായില്ല. മറ്റൊരു app മൈക്ക് ഉപയോഗിക്കുന്നുണ്ടോ എന്ന് നോക്കി വീണ്ടും ശ്രമിക്കൂ. അതുവരെ ടൈപ്പ് ചെയ്ത് ചോദിക്കാം.',
+          'No microphone could be captured. Check no other app is using it, then try again. You can type meanwhile.');
+      default:
+        return L('ശബ്ദ തിരിച്ചറിയൽ പ്രതികരിക്കുന്നില്ല. ടൈപ്പ് ചെയ്ത് ചോദിക്കാം, അല്ലെങ്കിൽ മൈക്ക് വീണ്ടും ശ്രമിക്കാം.',
+          'Speech recognition is not responding. You can type instead, or try the microphone again.');
+    }
+  };
+
   const startSession = async () => {
+    // A fresh session supersedes any previous recogniser.
+    sessionGenRef.current += 1;
+    const gen = sessionGenRef.current;
+    clearRestartTimer();
+    try { recogRef.current?.stop(); } catch { /* already stopped */ }
+    recogRef.current = null;
+    sessionWantedRef.current = true;
+    restartAttemptsRef.current = 0;
+    setMicError(null);
+
     const SR = (window as unknown as {
       SpeechRecognition?: new () => Record<string, unknown>;
       webkitSpeechRecognition?: new () => Record<string, unknown>;
@@ -313,63 +466,110 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
       webkitSpeechRecognition?: new () => Record<string, unknown>;
     }).webkitSpeechRecognition;
     if (!SR) {
-      setLive('idle');
-      setTextMode(true);
-      toast(L('ഈ ബ്രൗസറിൽ ശബ്ദ തിരിച്ചറിയൽ ഇല്ല — ടൈപ്പ് ചെയ്യാം',
-        'Speech recognition unavailable here — type instead'));
+      failMic(L('ഈ ബ്രൗസറിൽ ശബ്ദ തിരിച്ചറിയൽ ഇല്ല — ടൈപ്പ് ചെയ്ത് ചോദിക്കാം.',
+        'Speech recognition is unavailable in this browser — type instead.'));
       greet();
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true },
-      });
-      streamRef.current = stream;
-      const ctx = new AudioContext();
-      audioCtxRef.current = ctx;
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      ctx.createMediaStreamSource(stream).connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const pump = () => {
-        if (!streamRef.current) return;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (const v of data) sum += Math.abs(v - 128);
-        const amp = Math.min(1, sum / data.length / 26);
-        fluidRef.current?.setAmplitude(amp);
-        // intelligent interruption: sustained user voice while Thara speaks
-        if (liveRef.current === 'speaking' && amp > 0.42) {
-          interruptStreak.current += 1;
-          if (interruptStreak.current > 7) {
-            interruptStreak.current = 0;
-            window.speechSynthesis?.cancel();
-            setLive('interrupted');
-            setTimeout(() => {
-              if (liveRef.current === 'interrupted') setLive('listening');
-            }, 350);
-          }
-        } else {
-          interruptStreak.current = Math.max(0, interruptStreak.current - 1);
+    // Non-iOS only: analyser stream for amplitude + interruption VAD.
+    // On iOS this stream can block webkitSpeechRecognition, so it is
+    // never opened there and recog.start() below stays inside the
+    // user-gesture call stack (no await before it).
+    if (!IS_IOS && !streamRef.current) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+        if (gen !== sessionGenRef.current) {
+          stream.getTracks().forEach((tr) => tr.stop());
+          return;
         }
-        requestAnimationFrame(pump);
-      };
-      pump();
-    } catch {
-      setLive('error');
-      setTextMode(true);
-      toast(L('മൈക്ക് അനുമതി ലഭിച്ചില്ല', 'Microphone permission was not granted'));
-      return;
+        streamRef.current = stream;
+        const ctx = new AudioContext();
+        audioCtxRef.current = ctx;
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const pump = () => {
+          if (!streamRef.current) return;
+          analyser.getByteTimeDomainData(data);
+          let sum = 0;
+          for (const v of data) sum += Math.abs(v - 128);
+          const amp = Math.min(1, sum / data.length / 26);
+          fluidRef.current?.setAmplitude(amp);
+          // intelligent interruption: sustained user voice while Thara speaks
+          if (liveRef.current === 'speaking' && amp > 0.42) {
+            interruptStreak.current += 1;
+            if (interruptStreak.current > 7) {
+              interruptStreak.current = 0;
+              window.speechSynthesis?.cancel();
+              setLive('interrupted');
+              setTimeout(() => {
+                if (liveRef.current === 'interrupted') setLive('listening');
+              }, 350);
+            }
+          } else {
+            interruptStreak.current = Math.max(0, interruptStreak.current - 1);
+          }
+          requestAnimationFrame(pump);
+        };
+        pump();
+      } catch {
+        if (gen !== sessionGenRef.current) return;
+        failMic(micErrorMessage('not-allowed'));
+        return;
+      }
     }
     const recog = new SR() as unknown as {
       lang: string; interimResults: boolean; continuous: boolean;
       onresult: (e: { results: { [i: number]: { [j: number]: { transcript: string }; isFinal: boolean }; length: number } }) => void;
-      onend: () => void; onerror: () => void; start: () => void; stop: () => void;
+      onstart: () => void;
+      onend: () => void;
+      onerror: (e: { error?: string }) => void;
+      start: () => void; stop: () => void;
     };
     recog.lang = ml ? 'ml-IN' : 'en-IN';
     recog.interimResults = true;
     recog.continuous = true;
+
+    const tryStart = (): boolean => {
+      try {
+        recog.start();
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const scheduleRestart = () => {
+      if (gen !== sessionGenRef.current || !sessionWantedRef.current) return;
+      clearRestartTimer();
+      // Bounded exponential backoff: brief pause after a normal end,
+      // longer after repeated failures, then surface the problem.
+      const delay = Math.min(300 * 2 ** restartAttemptsRef.current, 4000);
+      restartTimerRef.current = window.setTimeout(() => {
+        restartTimerRef.current = null;
+        if (gen !== sessionGenRef.current || !sessionWantedRef.current) return;
+        if (!tryStart()) {
+          restartAttemptsRef.current += 1;
+          if (restartAttemptsRef.current > MAX_RESTART_ATTEMPTS) {
+            failMic(micErrorMessage('network'));
+          } else {
+            scheduleRestart();
+          }
+        }
+      }, delay);
+    };
+
+    recog.onstart = () => {
+      if (gen !== sessionGenRef.current) return;
+      if (liveRef.current === 'connecting' || liveRef.current === 'error') {
+        setLive('listening');
+      }
+    };
     recog.onresult = (e) => {
+      if (gen !== sessionGenRef.current) return;
+      restartAttemptsRef.current = 0;
       const last = e.results[e.results.length - 1];
       const transcript = last[0].transcript;
       if (last.isFinal) {
@@ -379,17 +579,43 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
         setPartial(transcript);
       }
     };
-    recog.onerror = () => undefined;
+    recog.onerror = (e) => {
+      if (gen !== sessionGenRef.current) return;
+      const code = e?.error ?? 'unknown';
+      if (FATAL_RECOG_ERRORS.has(code)) {
+        failMic(micErrorMessage(code));
+        return;
+      }
+      // Transient (no-speech / network / aborted): count it and let
+      // onend restart with backoff; give up visibly after the cap.
+      restartAttemptsRef.current += 1;
+      if (restartAttemptsRef.current > MAX_RESTART_ATTEMPTS) {
+        failMic(micErrorMessage(code));
+      }
+    };
     recog.onend = () => {
-      // continuous conversation: auto-restart unless held/muted/ended
-      if (streamRef.current && !['onHold', 'muted', 'ended'].includes(liveRef.current)) {
-        try { recog.start(); } catch { /* already running */ }
+      if (gen !== sessionGenRef.current) return;
+      // Continuous conversation: restart unless held/muted/ended/failed
+      // (all of which clear sessionWantedRef before stopping).
+      if (sessionWantedRef.current
+        && !['onHold', 'muted', 'ended'].includes(liveRef.current)) {
+        scheduleRestart();
       }
     };
     recogRef.current = recog;
-    try { recog.start(); } catch { /* ignore */ }
+    if (!tryStart()) {
+      failMic(micErrorMessage('unknown'));
+      return;
+    }
     setLive('listening');
     greet();
+  };
+
+  /** Retry from a fresh user gesture (required by iOS Safari). */
+  const retryMic = () => {
+    setMicError(null);
+    setLive('connecting');
+    void startSession();
   };
 
   const greet = () => {
@@ -462,6 +688,10 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     const onVis = () => {
       if (document.hidden && liveRef.current !== 'ended') {
         window.speechSynthesis?.cancel();
+        // Stop recognition too, or its restart loop spins in background.
+        sessionWantedRef.current = false;
+        clearRestartTimer();
+        try { recogRef.current?.stop(); } catch { /* already stopped */ }
         setLive('onHold');
       }
     };
@@ -482,17 +712,23 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     }
     if (live === 'muted') {
       streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = true; });
+      sessionWantedRef.current = true;
+      restartAttemptsRef.current = 0;
       setLive('listening');
-      void startSessionResume();
+      // Actually restart recognition (inside this tap gesture); if the
+      // recogniser is gone or refuses, start a fresh session.
+      let restarted = false;
+      try { recogRef.current?.start(); restarted = !!recogRef.current; }
+      catch { restarted = false; }
+      if (!restarted) void startSession();
     } else {
+      sessionWantedRef.current = false;
+      clearRestartTimer();
       streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = false; });
-      recogRef.current?.stop();
+      try { recogRef.current?.stop(); } catch { /* already stopped */ }
+      setPartial('');
       setLive('muted');
     }
-  };
-  const startSessionResume = async () => {
-    // recognition auto-restart loop picks back up via onend; nudge state
-    setLive('listening');
   };
   const toggleHold = () => {
     if (modeRef.current === 'local' && clientRef.current) {
@@ -505,12 +741,17 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
       void startSession();
     } else {
       window.speechSynthesis?.cancel();
-      recogRef.current?.stop();
+      sessionWantedRef.current = false;
+      clearRestartTimer();
+      try { recogRef.current?.stop(); } catch { /* already stopped */ }
+      setPartial('');
       setLive('onHold');
     }
   };
   const endSession = () => {
     if (modeRef.current === 'local') void clientRef.current?.end();
+    sessionWantedRef.current = false;
+    clearRestartTimer();
     setLive('ended');
     setTimeout(() => { stopAll(); setEnded(true); }, 650);
   };
@@ -567,6 +808,19 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
               <p className="cap">{spoken}</p>
             )}
           </div>
+        )}
+        {live === 'listening' && !ended && (
+          <p className="live-sub" role="status"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <span className="live-dot listening" aria-hidden />
+            {L('കേൾക്കുന്നു…', 'Listening…')}
+          </p>
+        )}
+        {!captions && partial && !ended && (
+          <p className="live-sub" aria-live="polite" style={{ opacity: 0.75 }}>{partial}</p>
+        )}
+        {live === 'connecting' && !ended && (
+          <p className="live-sub" role="status">{L('ബന്ധിപ്പിക്കുന്നു…', 'Connecting…')}</p>
         )}
         {live === 'thinking' && <p className="live-sub">{L('ഒന്ന് നോക്കട്ടെ...', 'One moment...')}</p>}
         {live === 'calculating' && <p className="live-sub">{L('ഗ്രഹനില കണക്കാക്കുന്നു...', 'Calculating...')}</p>}
@@ -627,6 +881,15 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
           </div>
         )}
 
+        {mode === 'device' && micError && !ended && (
+          <div className="live-panel" role="alert">
+            <p className="label">{L('മൈക്ക് പ്രവർത്തിക്കുന്നില്ല', 'Microphone not working')}</p>
+            <p className="small muted">{micError}</p>
+            <button className="btn wide" onClick={retryMic}>
+              <Icon name="mic" size={18} /> {L('മൈക്ക് വീണ്ടും ശ്രമിക്കാം', 'Try microphone again')}
+            </button>
+          </div>
+        )}
         {mode === 'local' && (localStatus === 'disconnected' || localStatus === 'error') && !ended && (
           <div className="live-panel" role="alert">
             <p className="label">{L('ലോക്കൽ സെർവർ ലഭ്യമല്ല', 'Local server unreachable')}</p>
