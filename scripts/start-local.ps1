@@ -25,8 +25,8 @@ function Start-Py($name, $dir, $port) {
   Write-Host "started $name (pid $($p.Id), port $port)"
 }
 
-Start-Py "stt" "speech-stt" 8101
-Start-Py "tts" "speech-tts" 8102
+Start-Py "stt" "speech-recognition" 8101
+Start-Py "tts" "speech-synthesis" 8102
 Start-Py "intelligence" "intelligence" 8103
 Start-Py "astrology" "astrology" 8104
 

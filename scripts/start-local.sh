@@ -19,8 +19,8 @@ start_py() { # name dir port
   echo $! > "$RUN/$name.pid"; echo "started $name (pid $!, port $port)"
 }
 
-start_py stt speech-stt 8101
-start_py tts speech-tts 8102
+start_py stt speech-recognition 8101
+start_py tts speech-synthesis 8102
 start_py intelligence intelligence 8103
 start_py astrology astrology 8104
 

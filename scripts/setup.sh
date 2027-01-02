@@ -21,7 +21,7 @@ PY="$(command -v python3 || true)"
 echo "Python: $($PY --version)"
 
 echo "== Python venvs (light deps only) =="
-for svc in speech-stt speech-tts intelligence astrology; do
+for svc in speech-recognition speech-synthesis intelligence astrology; do
   if [ -d "services/$svc" ]; then
     [ -d "services/$svc/.venv" ] || "$PY" -m venv "services/$svc/.venv"
     "services/$svc/.venv/bin/pip" install -q --upgrade pip

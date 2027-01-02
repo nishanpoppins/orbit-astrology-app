@@ -16,7 +16,7 @@ if (-not $py) { Write-Host "python not found - install Python 3.10+ from python.
 & $py --version
 
 Write-Host "== Python venvs (light deps only) =="
-foreach ($svc in @("speech-stt","speech-tts","intelligence","astrology")) {
+foreach ($svc in @("speech-recognition","speech-synthesis","intelligence","astrology")) {
   if (Test-Path "services/$svc") {
     if (-not (Test-Path "services/$svc/.venv")) { & $py -m venv "services/$svc/.venv" }
     & "services/$svc/.venv/Scripts/pip.exe" install -q --upgrade pip
