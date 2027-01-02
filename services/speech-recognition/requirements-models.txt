@@ -1,0 +1,6 @@
+# Heavy model runtime — install only where the weights will run.
+# Weights themselves are downloaded separately (see README); the service
+# never downloads them implicitly.
+torch
+transformers
+faster-whisper

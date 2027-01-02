@@ -54,6 +54,11 @@ export interface Preferences {
   subtitles: boolean;
   voiceHistory: boolean;
   floatingMic: boolean;
+  localVoiceEnabled: boolean; // self-hosted Thara server (zero paid APIs)
+  localVoiceUrl: string;
+  localVoicePairing: string;
+  localVoiceSpeaker: 'Anjali' | 'Anju' | 'Harish';
+  localVoiceSpeed: number;
 }
 
 export interface OrbitState {

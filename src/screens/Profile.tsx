@@ -1,3 +1,4 @@
+import { testLocalVoiceConnection } from '../voice/localLive';
 import { useState } from 'react';
 import { computeChart, formatDegree } from '../services/astro';
 import { resolveDark, type Appearance } from '../theme/theme';
@@ -287,6 +288,38 @@ export default function Profile({ state, update, toast, go, sub, clearAll }: Scr
             localStorage.removeItem('orbit-voice-history');
             toast(p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ച്ചു' : 'Conversations deleted');
           }}><Icon name="delete" size={16} /> {p.language === 'ml' ? 'സംഭാഷണങ്ങൾ മായ്ക്കുക' : 'Delete conversations'}</button>
+          <ToggleRow icon="live" label={p.language === 'ml' ? 'സ്വന്തം സെർവറിലെ താര' : 'Thara on my server'}
+            sub={p.language === 'ml' ? 'Self-hosted · paid API ഇല്ല' : 'Self-hosted · zero paid APIs'}
+            on={p.localVoiceEnabled} onChange={(v) => setPref({ localVoiceEnabled: v })} />
+          {p.localVoiceEnabled && (
+            <div style={{ display: 'grid', gap: 10, padding: '4px 0 8px' }}>
+              <input className="input" value={p.localVoiceUrl} aria-label="Local voice server URL"
+                placeholder="http://127.0.0.1:8080"
+                onChange={(e) => setPref({ localVoiceUrl: e.target.value })} />
+              <input className="input" value={p.localVoicePairing} aria-label="Pairing code"
+                placeholder={p.language === 'ml' ? 'Pairing code' : 'Pairing code'}
+                onChange={(e) => setPref({ localVoicePairing: e.target.value })} />
+              <span className="chip-row">
+                {(['Anjali', 'Anju', 'Harish'] as const).map((name) => (
+                  <button key={name} className={`chip${p.localVoiceSpeaker === name ? ' on' : ''}`}
+                    onClick={() => setPref({ localVoiceSpeaker: name })}>{name}</button>
+                ))}
+              </span>
+              <div className="row">
+                <span className="grow" style={{ fontSize: 16 }}>
+                  {p.language === 'ml' ? 'ശബ്ദ വേഗത' : 'Voice speed'}</span>
+                <input type="range" min="0.7" max="1.3" step="0.05" value={p.localVoiceSpeed}
+                  aria-label="Local voice speed"
+                  onChange={(e) => setPref({ localVoiceSpeed: Number(e.target.value) })} />
+              </div>
+              <button className="text-btn" onClick={async () => {
+                const r = await testLocalVoiceConnection(p.localVoiceUrl);
+                toast(r.ok
+                  ? (p.language === 'ml' ? 'സെർവർ കണക്ട് ആയി' : 'Server connected')
+                  : `${p.language === 'ml' ? 'കണക്ട് ആയില്ല' : 'Not connected'}: ${r.detail}`);
+              }}><Icon name="check" size={16} /> {p.language === 'ml' ? 'കണക്ഷൻ പരിശോധിക്കാം' : 'Test connection'}</button>
+            </div>
+          )}
         </div>
         <ToggleRow icon="lock" label="Journal lock" sub="Require unlock to open Journal"
           on={p.journalLock} onChange={(v) => setPref({ journalLock: v })} />

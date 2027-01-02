@@ -1,0 +1,12 @@
+{
+  "name": "orbit-astrology-service",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Orbit astrology tool server: plain node:http wrapping the app's TypeScript engine (astro.ts + kerala.ts), bundled with the root esbuild. No dependencies.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

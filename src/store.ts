@@ -39,6 +39,8 @@ export function demoState(): OrbitState {
       plus: false, plusPlan: null, motion: true, chart3d: true, splash: true,
       tilt: true, haptics: true, reducedMotion: false, currentPlace: null,
       voiceGender: 'female', voiceRate: 0.95, subtitles: true, voiceHistory: true, floatingMic: false,
+      localVoiceEnabled: false, localVoiceUrl: 'http://127.0.0.1:8080', localVoicePairing: '',
+      localVoiceSpeaker: 'Anjali', localVoiceSpeed: 1,
     },
   };
 }

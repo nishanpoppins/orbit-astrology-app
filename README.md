@@ -302,3 +302,16 @@ contextual suggestion chips), floating pill command bar (ask Thara,
 camera, gradient Live button) above M3 pill-indicator bottom nav,
 tonal 26px cards, 30px bottom sheets with drag handle, rounded inputs,
 blue-violet Orbit Live fluid field, springy screen transitions.
+
+### Self-hosted Thara (zero paid APIs)
+
+Orbit Live can run entirely on your own computer: RustVani voice
+backend (`services/orbit-voice`, local features only), AI4Bharat
+IndicConformer Malayalam STT, Ollama + Qwen3, AI4Bharat Indic
+Parler-TTS, and Orbit's own calculation engine as tools. No paid
+or cloud inference API is used, and there is no silent fallback to
+one. Setup: `npm run orbit:setup`, start: `npm run orbit:start`,
+check: `npm run orbit:doctor`. Full guide, hardware profiles,
+pairing/LAN mode and offline verification:
+[docs/SELF_HOSTED_VOICE.md](docs/SELF_HOSTED_VOICE.md). Enable it in
+Profile → Voice & Language → "Thara on my server".

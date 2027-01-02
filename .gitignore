@@ -10,3 +10,10 @@ android/
 ios/
 *.log
 tsconfig.tsbuildinfo
+models/
+*.db
+services/**/.venv/
+recordings/
+.orbit-run/
+services/astrology/engine.mjs
+__pycache__/

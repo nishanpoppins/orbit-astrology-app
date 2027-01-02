@@ -1,0 +1,62 @@
+# Orbit self-hosted voice — all local, zero paid services.
+# Requires a Dockerfile in each service directory (provided by the
+# backend services). Models are shared via ./models.
+services:
+  voice:
+    build: ./services/orbit-voice
+    ports: ["8080:8080"]
+    env_file: ./services/.env
+    environment:
+      VOICE_SERVER_PORT: "8080"
+      STT_URL: http://stt:8101
+      TTS_URL: http://tts:8102
+      INTELLIGENCE_URL: http://intelligence:8103
+      ASTROLOGY_URL: http://astrology:8104
+    volumes: ["./models:/models:ro"]
+    depends_on: [stt, tts, intelligence, astrology]
+    restart: unless-stopped
+
+  stt:
+    build: ./services/speech-stt
+    ports: ["8101:8101"]
+    env_file: ./services/.env
+    environment: { PORT: "8101", MODEL_DIRECTORY: /models }
+    volumes: ["./models:/models:ro"]
+    restart: unless-stopped
+
+  tts:
+    build: ./services/speech-tts
+    ports: ["8102:8102"]
+    env_file: ./services/.env
+    environment: { PORT: "8102", MODEL_DIRECTORY: /models }
+    volumes: ["./models:/models:ro"]
+    restart: unless-stopped
+
+  intelligence:
+    build: ./services/intelligence
+    ports: ["8103:8103"]
+    env_file: ./services/.env
+    environment:
+      PORT: "8103"
+      # Host Ollama by default; use the ollama profile below to containerise.
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  astrology:
+    build: ./services/astrology
+    ports: ["8104:8104"]
+    env_file: ./services/.env
+    environment: { PORT: "8104" }
+    restart: unless-stopped
+
+  # Optional: docker compose --profile ollama up
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    ports: ["11434:11434"]
+    volumes: ["ollama-models:/root/.ollama"]
+    restart: unless-stopped
+
+volumes:
+  ollama-models:

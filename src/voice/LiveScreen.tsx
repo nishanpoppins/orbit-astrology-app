@@ -18,6 +18,7 @@ import { fmtTime } from '../screens/Kerala';
 import { personBirth, type ScreenProps } from '../screens/common';
 import { Icon } from '../components/Icon';
 import type { FluidHandle, LiveState } from '../three/fluid';
+import { LocalLiveClient, type LocalLiveState } from './localLive';
 
 interface Turn { who: 'user' | 'orbit'; text: string }
 type Visual = 'rahukalam' | 'dasha' | 'moon' | 'porutham' | 'chart' | null;
@@ -52,6 +53,14 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
   const topicRef = useRef<string | null>(null);
   const interruptStreak = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Self-hosted mode: local RustVani server, zero paid APIs. Falls back
+  // to on-device Thara only by explicit user choice (labelled in UI).
+  const [mode, setMode] = useState<'local' | 'device'>(
+    state.prefs.localVoiceEnabled ? 'local' : 'device');
+  const [localStatus, setLocalStatus] = useState<LocalLiveState>('idle');
+  const [reminderPending, setReminderPending] = useState<string | null>(null);
+  const clientRef = useRef<LocalLiveClient | null>(null);
+  const modeRef = useRef(mode); modeRef.current = mode;
 
   const loc = state.prefs.currentPlace ?? {
     name: state.me.place, latitude: state.me.latitude,
@@ -258,6 +267,12 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
   const handleQuestion = (raw: string) => {
     const text = raw.trim();
     if (!text) return;
+    if (modeRef.current === 'local' && clientRef.current) {
+      setPartial('');
+      pushTurn({ who: 'user', text });
+      clientRef.current.sendText(text);
+      return;
+    }
     setPartial('');
     pushTurn({ who: 'user', text });
     let intent = detectIntent(text);
@@ -388,8 +403,62 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     }
   };
 
+  const connectLocal = async () => {
+    setLocalStatus('connecting');
+    setLive('connecting');
+    const client = new LocalLiveClient();
+    clientRef.current = client;
+    const profile = {
+      me: state.me, people: state.people,
+      currentPlace: state.prefs.currentPlace, language: lang,
+    };
+    try {
+      await client.connect(state.prefs.localVoiceUrl, state.prefs.localVoicePairing, profile, {
+        language: ml ? 'ml-IN' : 'en-IN',
+        voice: state.prefs.localVoiceSpeaker,
+        speed: state.prefs.localVoiceSpeed,
+        onState: (st) => {
+          setLocalStatus(st);
+          const map: Record<string, LiveState> = {
+            connecting: 'connecting', connected: 'listening', listening: 'listening',
+            thinking: 'thinking', speaking: 'speaking', interrupted: 'interrupted',
+            muted: 'muted', onHold: 'onHold', reconnecting: 'reconnecting',
+            disconnected: 'error', ended: 'ended', error: 'error', idle: 'idle',
+          };
+          setLive(map[st] ?? 'idle');
+        },
+        onTranscriptPartial: (t) => setPartial(t),
+        onTranscriptFinal: (t) => { setPartial(''); pushTurn({ who: 'user', text: t }); },
+        onAssistantText: (t) => { setSpoken(t); pushTurn({ who: 'orbit', text: t }); },
+        onAmplitude: (mic, playback) =>
+          fluidRef.current?.setAmplitude(Math.max(mic, playback)),
+        onTool: (_name, phase) => { if (phase === 'started') setLive('calculating'); },
+        onVisual: (v) => {
+          if (['rahukalam', 'dasha', 'moon', 'chart', 'porutham'].includes(v.kind)) {
+            setVisual(v.kind as Visual);
+          } else if (v.kind === 'navigate' && typeof v.data?.screen === 'string') {
+            onClose(); go(v.data.screen as never);
+          } else if (v.kind === 'theme') {
+            const dark = v.data?.appearance !== 'light';
+            update((st) => { st.prefs.appearance = dark ? 'dark' : 'light'; st.prefs.dark = dark; return st; });
+          } else if (v.kind === 'language') {
+            update((st) => { st.prefs.language = v.data?.language === 'en' ? 'en' : 'ml'; return st; });
+          } else if (v.kind === 'reminder.pending') {
+            setReminderPending(String(v.data?.title ?? ''));
+          }
+        },
+        onError: (_code, message) => toast(message),
+      });
+      greet();
+    } catch {
+      setLocalStatus('disconnected');
+      setLive('error');
+    }
+  };
+
   useEffect(() => {
-    void startSession();
+    if (modeRef.current === 'local') void connectLocal();
+    else void startSession();
     const onVis = () => {
       if (document.hidden && liveRef.current !== 'ended') {
         window.speechSynthesis?.cancel();
@@ -400,11 +469,17 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     return () => {
       document.removeEventListener('visibilitychange', onVis);
       stopAll();
+      void clientRef.current?.end();
+      clientRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleMute = () => {
+    if (modeRef.current === 'local' && clientRef.current) {
+      clientRef.current.setMuted(!clientRef.current.isMuted);
+      return;
+    }
     if (live === 'muted') {
       streamRef.current?.getAudioTracks().forEach((tr) => { tr.enabled = true; });
       setLive('listening');
@@ -420,6 +495,11 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     setLive('listening');
   };
   const toggleHold = () => {
+    if (modeRef.current === 'local' && clientRef.current) {
+      if (clientRef.current.isHeld) clientRef.current.resume();
+      else clientRef.current.hold();
+      return;
+    }
     if (live === 'onHold') {
       setLive('listening');
       void startSession();
@@ -430,6 +510,7 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
     }
   };
   const endSession = () => {
+    if (modeRef.current === 'local') void clientRef.current?.end();
     setLive('ended');
     setTimeout(() => { stopAll(); setEnded(true); }, 650);
   };
@@ -546,6 +627,41 @@ export default function LiveScreen({ state, update, toast, go, onClose, minimise
           </div>
         )}
 
+        {mode === 'local' && (localStatus === 'disconnected' || localStatus === 'error') && !ended && (
+          <div className="live-panel" role="alert">
+            <p className="label">{L('ലോക്കൽ സെർവർ ലഭ്യമല്ല', 'Local server unreachable')}</p>
+            <p className="small muted">
+              {L(`സ്വന്തം സെർവറിലെ താര (${state.prefs.localVoiceUrl}) കണക്ട് ആയില്ല. സെർവർ ഓടുന്നുണ്ടോ എന്ന് നോക്കൂ — paid API ഒന്നും ഉപയോഗിക്കുന്നില്ല.`,
+                `Thara on your own server (${state.prefs.localVoiceUrl}) did not connect. Check the server is running — no paid API is used.`)}
+            </p>
+            <div style={{ display: 'grid', gap: 8 }}>
+              <button className="btn wide" onClick={() => void connectLocal()}>
+                {L('വീണ്ടും ശ്രമിക്കാം', 'Retry connection')}</button>
+              <button className="btn ghost wide" onClick={() => {
+                setMode('device'); modeRef.current = 'device';
+                void clientRef.current?.end(); clientRef.current = null;
+                void startSession();
+              }}>{L('ഉപകരണത്തിലെ താര ഉപയോഗിക്കാം (on-device)', 'Use on-device Thara')}</button>
+            </div>
+          </div>
+        )}
+        {mode === 'local' && localStatus !== 'disconnected' && localStatus !== 'error' && !ended && (
+          <p className="live-sub">{L('സ്വന്തം സെർവർ · self-hosted', 'Your server · self-hosted')}</p>
+        )}
+        {reminderPending !== null && (
+          <div className="live-panel" role="alertdialog">
+            <p className="label">{L('ഓർമ്മപ്പെടുത്തൽ', 'Reminder')}</p>
+            <p className="small">{reminderPending}</p>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn" onClick={() => {
+                setReminderPending(null);
+                toast(L('ഓർമ്മപ്പെടുത്തൽ ഉറപ്പാക്കി', 'Reminder confirmed'));
+              }}>{L('ഉറപ്പാക്കാം', 'Confirm')}</button>
+              <button className="btn ghost" onClick={() => setReminderPending(null)}>
+                {L('വേണ്ട', 'Cancel')}</button>
+            </div>
+          </div>
+        )}
         {cameraImg && (
           <div className="live-panel">
             <button className="live-panel-x" aria-label={L('അടയ്ക്കുക', 'Dismiss')}
