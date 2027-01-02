@@ -438,3 +438,18 @@ body{background:var(--bg)}
 .appearance-option .check{display:grid;place-items:center}
 .floating-mic{display:grid;place-items:center}
 .kv .icon-inline{gap:7px}
+
+/* ===== Plain-language glosses + personal summary ===== */
+.term-label{display:block;text-align:left;background:none;border:none;padding:0;
+  font:inherit;color:inherit;cursor:pointer;max-width:62%}
+.term-name{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.term-name svg:last-child{opacity:.55;flex:none}
+.term-meaning{display:block;font-size:12.5px;line-height:1.45;color:var(--muted);
+  opacity:.85;margin-top:2px;font-weight:400}
+.gloss-kv{align-items:flex-start;gap:14px}
+.gloss-value{text-align:right;padding-top:1px;flex:none;max-width:48%}
+.summary-card{background:var(--card);border-radius:26px;padding:20px}
+.summary-sec{padding:13px 0;border-bottom:1px solid var(--divider)}
+.summary-sec:last-of-type{border-bottom:none}
+.summary-sec h4{margin:0 0 5px;font-size:15px;font-weight:600;color:var(--accent)}
+.summary-sec p{margin:0}

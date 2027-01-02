@@ -8,6 +8,8 @@ import { demoPerson, uid } from '../store';
 import type { Person } from '../types';
 import { NAKSHATRAS, nakshatraOf, porutham } from '../services/kerala';
 import { t } from '../i18n';
+import { GlossRow } from '../components/Gloss';
+import { gloss } from '../services/glossary';
 
 const Bonds3DView = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.Bonds3DView })));
@@ -114,7 +116,11 @@ export default function Bonds({ state, update, toast, go }: ScreenProps) {
                 ))}
               </div>
               <div className="section">
-                <h3 className="h2" style={{ marginBottom: 8 }}>Strongest synastry contacts</h3>
+                <h3 className="h2" style={{ marginBottom: 4 }}>{ml ? 'രണ്ട് ജാതകങ്ങളും തമ്മിൽ' : 'Strongest synastry contacts'}</h3>
+                <p className="small muted" style={{ margin: '0 0 8px' }}>
+                  {ml ? 'നിങ്ങളുടെ ഗ്രഹങ്ങളും അവരുടെ ഗ്രഹങ്ങളും തമ്മിലുള്ള ബന്ധങ്ങൾ'
+                    : 'Where the grahas in your two charts meet each other'}
+                </p>
                 {bond.synastry.slice(0, 6).map((a, i) => (
                   <div className="kv" key={i}>
                     <span>{a.a} {a.type} {a.b}</span>
@@ -235,7 +241,8 @@ function PoruthamSection({ state, person, mode, setMode }: {
           {ml ? 'ജാതകപ്പൊരുത്തം' : 'Jathaka Porutham'}
         </button>
       </div>
-      <p className="body" style={{ marginTop: 16 }}>
+      <p className="small muted" style={{ marginTop: 16 }}>{gloss('porutham', lang)}</p>
+      <p className="body" style={{ marginTop: 10 }}>
         {ml ? NAKSHATRAS[aIdx].ml : NAKSHATRAS[aIdx].en}
         {' · '}
         {ml ? NAKSHATRAS[bIdx].ml : NAKSHATRAS[bIdx].en}
@@ -260,10 +267,9 @@ function PoruthamSection({ state, person, mode, setMode }: {
       ))}
       {mode === 'jathaka' && (
         <div style={{ marginTop: 16 }}>
-          <div className="kv">
-            <span className="muted">{ml ? 'ചൊവ്വാദോഷം (ചൊവ്വയുടെ ഭാവം)' : 'Chovva Dosham (Mars house)'}</span>
-            <span>{marsHouse(mine) ?? '—'} · {marsHouse(theirs) ?? '—'}</span>
-          </div>
+          <GlossRow term="chovvaDosham" lang={lang}
+            label={ml ? 'ചൊവ്വാദോഷം (ചൊവ്വയുടെ ഭാവം)' : 'Chovva Dosham (Mars house)'}
+            value={`${marsHouse(mine) ?? '—'} · ${marsHouse(theirs) ?? '—'}`} />
           <p className="small muted">
             {ml
               ? 'പാപസാമ്യവും ദശാസന്ധിയും പ്രാദേശിക രീതികൾ അനുസരിച്ച് വ്യത്യാസപ്പെടാം; വിശദമായ ജാതക പരിശോധനയ്ക്ക് യോഗ്യനായ ജ്യോതിഷിയെ സമീപിക്കുക.'

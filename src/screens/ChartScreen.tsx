@@ -10,6 +10,8 @@ import {
   GRAHAS, RASHIS, nakshatraOf, navamsaRashi, rashiOf, vimshottari,
 } from '../services/kerala';
 import { t } from '../i18n';
+import { PersonalSummaryCard } from './Summary';
+import { GlossRow, PlainHead } from '../components/Gloss';
 
 const Chart3DView = lazy(() =>
   import('../three/Orbit3D').then((m) => ({ default: m.Chart3DView })));
@@ -91,17 +93,19 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
         </button>
       </div>
 
+      <PersonalSummaryCard state={state} go={go} />
+
       <div className="section" style={{ marginTop: 22 }}>
-        <div className="kv"><span className="muted">{t(lang, 'janmaNakshatra')}</span>
-          <span>{ml ? janma.nakshatra.ml : janma.nakshatra.en} · {t(lang, 'pada')} {janma.pada}</span></div>
-        <div className="kv"><span className="muted">{t(lang, 'janmaRashi')}</span>
-          <span>{ml ? rashiOf(sMoon.longitude).ml : rashiOf(sMoon.longitude).en}</span></div>
-        <div className="kv"><span className="muted">{t(lang, 'lagna')}</span>
-          <span>{sidereal.ascendant != null
+        <GlossRow term="janmanakshatra" label={t(lang, 'janmaNakshatra')} lang={lang}
+          value={`${ml ? janma.nakshatra.ml : janma.nakshatra.en} · ${t(lang, 'pada')} ${janma.pada}`} />
+        <GlossRow term="janmarashi" label={t(lang, 'janmaRashi')} lang={lang}
+          value={ml ? rashiOf(sMoon.longitude).ml : rashiOf(sMoon.longitude).en} />
+        <GlossRow term="lagna" label={t(lang, 'lagna')} lang={lang}
+          value={sidereal.ascendant != null
             ? (ml ? rashiOf(sidereal.ascendant).ml : rashiOf(sidereal.ascendant).en)
-            : (ml ? 'സമയം അറിയില്ല' : 'Birth time unknown')}</span></div>
-        <div className="kv"><span className="muted">{ml ? 'നവാംശ രാശി (ചന്ദ്രൻ)' : 'Navamsa (Moon)'}</span>
-          <span>{ml ? navamsaRashi(sMoon.longitude).ml : navamsaRashi(sMoon.longitude).en}</span></div>
+            : (ml ? 'സമയം അറിയില്ല' : 'Birth time unknown')} />
+        <GlossRow term="navamsa" label={ml ? 'നവാംശ രാശി (ചന്ദ്രൻ)' : 'Navamsa (Moon)'} lang={lang}
+          value={ml ? navamsaRashi(sMoon.longitude).ml : navamsaRashi(sMoon.longitude).en} />
       </div>
 
       <div className="chip-row" style={{ marginTop: 18 }} role="group" aria-label="Chart view">
@@ -218,13 +222,17 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
 
       <div className="bigthree section" style={{ marginTop: 26 }}>
         {[
-          { label: 'Sun', sign: sun.sign, icon: 'sun' as IconName },
-          { label: 'Moon', sign: moon.sign, icon: 'moon' as IconName },
-          { label: 'Rising', sign: risingSign ?? 'Needs birth time', icon: 'lagna' as IconName },
+          { label: 'Sun', sign: sun.sign, icon: 'sun' as IconName,
+            sub: ml ? 'സൂര്യൻ — നിങ്ങളുടെ ഉള്ളിലെ ലക്ഷ്യം' : 'Your inner purpose' },
+          { label: 'Moon', sign: moon.sign, icon: 'moon' as IconName,
+            sub: ml ? 'ചന്ദ്രൻ — നിങ്ങളുടെ മനസ്സും വികാരങ്ങളും' : 'Your mind and feelings' },
+          { label: 'Rising', sign: risingSign ?? 'Needs birth time', icon: 'lagna' as IconName,
+            sub: ml ? 'ലഗ്നം — മറ്റുള്ളവർ ആദ്യം കാണുന്ന നിങ്ങൾ' : 'How others first meet you' },
         ].map((r) => (
           <button className="row" key={r.label} onClick={() => setBigThree(r.label)}>
             <span className="row-icon"><Icon name={r.icon} size={22} /></span>
-            <span className="grow" style={{ fontSize: 16 }}>{r.label}</span>
+            <span className="grow" style={{ fontSize: 16 }}>{r.label}
+              <span className="term-meaning">{r.sub}</span></span>
             <span className="sign">{r.sign}</span>
             <Icon name="next" size={20} />
           </button>
@@ -232,9 +240,9 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       </div>
 
       <div className="section">
-        <h3 className="h2" style={{ marginBottom: 8 }}>
-          {ml ? 'ദശാകാലം' : 'Vimshottari Dasha'}
-        </h3>
+        <PlainHead title={ml ? 'ദശാകാലം' : 'Vimshottari Dasha'}
+          sub={ml ? 'ജീവിതത്തിലെ ഓരോ കാലഘട്ടത്തിലും ഒരു ഗ്രഹം മുന്നിൽ നിൽക്കും; ഇപ്പോൾ ഏതാണെന്ന് ഇവിടെ കാണാം'
+            : 'In each life period one graha leads; here is yours, past and coming'} />
         <p className="body muted">
           {ml
             ? `ജന്മശിഷ്ടദശ: ${GRAHAS[dasha.periods[0].lord]?.ml ?? dasha.periods[0].lord} ${dasha.balanceYears.toFixed(1)} വർഷം. ഇപ്പോൾ ${GRAHAS[dasha.current.lord]?.ml ?? dasha.current.lord} മഹാദശ, ${GRAHAS[dasha.currentAntar.lord]?.ml ?? dasha.currentAntar.lord} അപഹാരം.`
@@ -252,7 +260,9 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       </div>
 
       <div className="section">
-        <h3 className="h2" style={{ marginBottom: 8 }}>{ml ? 'ഗ്രഹനില' : 'Placements'}</h3>
+        <PlainHead title={ml ? 'ഗ്രഹനില' : 'Placements'}
+          sub={ml ? 'ജനിച്ച സമയത്ത് ഓരോ ഗ്രഹവും ഏത് രാശിയിൽ നിന്നു എന്നത്'
+            : 'Which sign each graha was in when you were born'} />
         {chart.placements.map((p) => (
           <NavRow key={p.planet}
             label={`${GLYPHS[p.planet]}  ${p.planet}${p.retrograde ? ' ℞' : ''}`}
@@ -264,7 +274,9 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
 
       {chart.houseCusps && (
         <div className="section">
-          <h3 className="h2" style={{ marginBottom: 8 }}>Houses</h3>
+          <PlainHead title={ml ? 'ഭാവങ്ങൾ (Houses)' : 'Houses'}
+            sub={ml ? 'ജാതകത്തിലെ 12 ഭാഗങ്ങൾ; ഓരോന്നും ജീവിതത്തിലെ ഓരോ മേഖല'
+              : 'The 12 divisions of the chart, one per area of life'} />
           {chart.houseCusps.map((cusp, i) => (
             <div className="kv" key={i}>
               <span>{ordinal(i + 1)} house <span className="muted small">· {HOUSE_THEMES[i]}</span></span>
@@ -275,14 +287,18 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       )}
 
       <div className="section">
-        <h3 className="h2" style={{ marginBottom: 8 }}>Major aspects</h3>
+        <PlainHead title={ml ? 'ഗ്രഹങ്ങൾ തമ്മിലുള്ള ബന്ധം' : 'Major aspects'}
+          sub={ml ? 'രണ്ട് ഗ്രഹങ്ങൾ തമ്മിലുള്ള കോണുകൾ; അവ പരസ്പരം എങ്ങനെ സംസാരിക്കുന്നു എന്ന്'
+            : 'Angles between grahas — how they talk to each other'} />
         {chart.aspects.slice(0, 8).map((a, i) => (
           <p key={i} className="body" style={{ margin: '0 0 12px' }}>{aspectText(a)}</p>
         ))}
       </div>
 
       <div className="section">
-        <h3 className="h2" style={{ marginBottom: 12 }}>Balance</h3>
+        <PlainHead title={ml ? 'സന്തുലിതാവസ്ഥ' : 'Balance'}
+          sub={ml ? 'നിങ്ങളുടെ ജാതകത്തിൽ ഏത് സ്വഭാവമാണ് കൂടുതൽ, ഏതാണ് കുറവ്'
+            : 'Which qualities your chart has plenty of, and which are lighter'} />
         {elements.map(({ el, n }) => (
           <div key={el} style={{ marginBottom: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}>
@@ -301,7 +317,9 @@ export default function ChartScreen({ state, update, go }: ScreenProps) {
       </div>
 
       <div className="section">
-        <h3 className="h2" style={{ marginBottom: 8 }}>Strengths & growth</h3>
+        <PlainHead title={ml ? 'ശക്തികളും വളർച്ചയും' : 'Strengths & growth'}
+          sub={ml ? 'സൂര്യനും ചന്ദ്രനും നൽകുന്ന നല്ല വശങ്ങളും ശ്രദ്ധിക്കേണ്ട വശവും'
+            : 'What your Sun and Moon give you, and the edge to watch'} />
         <p className="body">
           Sun in {sun.sign} gives you {SIGN_TRAITS[sun.sign].gift}; Moon in {moon.sign} adds{' '}
           {SIGN_TRAITS[moon.sign].gift}. The growth edge is mostly{' '}

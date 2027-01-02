@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { Face, Sheet, SubHeader, fmtDate, personBirth, type ScreenProps } from './common';
 import { uid } from '../store';
 import { KeralaToday } from './Kerala';
+import { PersonalSummaryCard } from './Summary';
 import { GREETINGS } from '../i18n';
 import { kollavarsham } from '../services/kerala';
 
@@ -159,6 +160,8 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
       <p className="body" style={{ margin: '0 0 20px', maxWidth: 300 }}>{reading.summary}</p>
       <button className="btn" onClick={() => setDetail(true)}>Read more <Icon name="next" size={18} /></button>
 
+      <PersonalSummaryCard state={state} go={go} compact />
+
       <div className="divider" style={{ margin: '30px 0 4px' }} />
       <button className="row" onClick={() => setMoonOpen(true)}>
 <Icon name="moon" size={22} />
@@ -170,7 +173,11 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
       <KeralaToday state={state} update={update} toast={toast} go={go} />
 
       <div className="section">
-        <div className="section-head"><h3 className="h2">Today’s influences</h3></div>
+        <div className="section-head"><h3 className="h2">{lang === 'ml' ? 'ഇന്നത്തെ സ്വാധീനങ്ങൾ' : 'Today’s influences'}</h3></div>
+        <p className="small muted" style={{ margin: '0 0 6px' }}>
+          {lang === 'ml' ? 'ഇന്ന് ഗ്രഹങ്ങൾ നിങ്ങളുടെ ജാതകത്തെ എങ്ങനെ തൊടുന്നു എന്നത് (ഗോചാരം)'
+            : 'How today’s grahas touch your birth chart (gocharam)'}
+        </p>
         {reading.focus.map((f) => (
           <div key={f.label} style={{ padding: '16px 0', borderBottom: '1px solid var(--divider)' }}>
             <p style={{ margin: '0 0 6px', fontWeight: 500 }}>{f.label}</p>
@@ -180,7 +187,11 @@ export default function Today({ state, update, toast, go, openVoice }: ScreenPro
       </div>
 
       <div className="section">
-        <div className="section-head"><h3 className="h2">Planets today</h3></div>
+        <div className="section-head"><h3 className="h2">{lang === 'ml' ? 'ഇന്ന് ഗ്രഹങ്ങൾ എവിടെ' : 'Planets today'}</h3></div>
+        <p className="small muted" style={{ margin: '0 0 6px' }}>
+          {lang === 'ml' ? 'ഗ്രഹങ്ങൾ ഇപ്പോൾ ആകാശത്ത് നിൽക്കുന്ന സ്ഥാനം'
+            : 'Where the grahas actually are in the sky right now'}
+        </p>
         {transits.slice(0, 7).map((p) => (
           <div className="kv" key={p.planet}>
             <span>{p.planet}{p.retrograde ? ' ℞' : ''}</span>

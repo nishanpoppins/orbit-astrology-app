@@ -12,6 +12,8 @@ import {
 import { t } from '../i18n';
 import { Sheet, personBirth, type ScreenProps } from './common';
 import { Icon, type IconName } from '../components/Icon';
+import { GlossRow, PlainHead, TermLabel } from '../components/Gloss';
+import type { TermKey } from '../services/glossary';
 
 export const fmtTime = (d: Date | null, tz: string, lang: Lang) => d
   ? new Intl.DateTimeFormat(lang === 'ml' ? 'ml-IN' : 'en-IN',
@@ -53,8 +55,8 @@ export function NakshatraSheet({ index, lang, onClose }: {
       </p>
       <div className="kv"><span>{ml ? 'നക്ഷത്രാധിപൻ' : 'Ruling graha'}</span>
         <span>{ml ? GRAHAS[n.lord]?.ml ?? n.lord : n.lord}</span></div>
-      <div className="kv"><span>{ml ? 'ഗണം' : 'Gana'}</span><span>{n.gana}</span></div>
-      <div className="kv"><span>{ml ? 'യോനി' : 'Yoni'}</span><span>{n.yoni}</span></div>
+      <GlossRow term="ganam" label={ml ? 'ഗണം' : 'Gana'} lang={lang} value={n.gana} />
+      <GlossRow term="yoni" label={ml ? 'യോനി' : 'Yoni'} lang={lang} value={n.yoni} />
       <div className="kv"><span>{ml ? 'പാദരാശികൾ' : 'Pada Rashis'}</span>
         <span>{rashis.map((r) => (ml ? r.ml : r.en)).join(' · ')}</span></div>
       <p className="body" style={{ marginTop: 16 }}>
@@ -81,19 +83,19 @@ export function KeralaToday({ state, go }: ScreenProps) {
   const birthMonth = kollavarsham(
     new Date(`${state.me.date}T12:00:00+05:30`)).monthIndex;
   const starBday = nextStarBirthday(janma.index, birthMonth, now);
-  const rows: [string, string][] = [
+  const rows: [string, string, TermKey?][] = [
     [t(lang, 'todaysNakshatra'),
-      `${ml ? NAKSHATRAS[pan.nakshatra.index].ml : NAKSHATRAS[pan.nakshatra.index].en} · ${fmtTime(pan.nakshatra.endsAt, loc.timeZone, lang)} ${ml ? 'വരെ' : 'until'}`],
-    [t(lang, 'tithi'), `${ml ? pan.tithi.ml : pan.tithi.en} (${ml ? pan.tithi.pakshaMl : pan.tithi.pakshaEn})`],
+      `${ml ? NAKSHATRAS[pan.nakshatra.index].ml : NAKSHATRAS[pan.nakshatra.index].en} · ${fmtTime(pan.nakshatra.endsAt, loc.timeZone, lang)} ${ml ? 'വരെ' : 'until'}`, 'todaysNakshatra'],
+    [t(lang, 'tithi'), `${ml ? pan.tithi.ml : pan.tithi.en} (${ml ? pan.tithi.pakshaMl : pan.tithi.pakshaEn})`, 'tithi'],
     [t(lang, 'malayalamMonth'),
-      `${pan.kollavarsham.year} ${ml ? pan.kollavarsham.month.ml : pan.kollavarsham.month.en} ${pan.kollavarsham.day}`],
+      `${pan.kollavarsham.year} ${ml ? pan.kollavarsham.month.ml : pan.kollavarsham.month.en} ${pan.kollavarsham.day}`, 'kollavarsham'],
     [t(lang, 'sunrise'), fmtTime(pan.sunrise, loc.timeZone, lang)],
     [t(lang, 'sunset'), fmtTime(pan.sunset, loc.timeZone, lang)],
     [t(lang, 'rahukalam'),
-      pan.rahukalam ? `${fmtTime(pan.rahukalam[0], loc.timeZone, lang)} – ${fmtTime(pan.rahukalam[1], loc.timeZone, lang)}` : '—'],
-    [t(lang, 'moonRashi'), ml ? pan.moonRashi.ml : pan.moonRashi.en],
+      pan.rahukalam ? `${fmtTime(pan.rahukalam[0], loc.timeZone, lang)} – ${fmtTime(pan.rahukalam[1], loc.timeZone, lang)}` : '—', 'rahukalam'],
+    [t(lang, 'moonRashi'), ml ? pan.moonRashi.ml : pan.moonRashi.en, 'rashi'],
     [t(lang, 'starBirthday'),
-      new Intl.DateTimeFormat(ml ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'long' }).format(starBday.date)],
+      new Intl.DateTimeFormat(ml ? 'ml-IN' : 'en-IN', { day: 'numeric', month: 'long' }).format(starBday.date), 'nakshatraBirthday'],
   ];
   return (
     <>
@@ -114,10 +116,12 @@ export function KeralaToday({ state, go }: ScreenProps) {
       </div>
 
       <div className="section">
-        <div className="section-head"><h3 className="h2">{t(lang, 'todaysDetails')}</h3></div>
-        {rows.map(([k, v]) => (
-          <div className="kv" key={k}><span className="muted">{k}</span><span>{v}</span></div>
-        ))}
+        <PlainHead title={t(lang, 'todaysDetails')}
+          sub={ml ? 'ഇന്നത്തെ പഞ്ചാംഗം ലളിതമായി — ഓരോ വാക്കിനും അർത്ഥം താഴെ കൊടുത്തിട്ടുണ്ട്'
+            : "Today's panchangam in simple words — every term explained below it"} />
+        {rows.map(([k, v, term]) => term
+          ? <GlossRow key={k} term={term} label={k} lang={lang} value={v} />
+          : <div className="kv" key={k}><span className="muted">{k}</span><span>{v}</span></div>)}
         <p className="tiny muted">{loc.name}</p>
       </div>
 
@@ -242,15 +246,21 @@ export default function PanchangamScreen({ state }: ScreenProps) {
   const date = new Date(now.getTime() + offset * 864e5);
   const p = offset === 0 ? pan
     : panchangam(date, loc.latitude, loc.longitude, loc.timeZone);
-  const el = (label: string, value: string, ends?: Date, icon?: IconName) => (
-    <div className="kv" key={label}>
-      <span className="muted icon-inline">{icon && <Icon name={icon} size={17} />}{label}</span>
-      <span>{value}{ends ? <span className="muted small"> · {fmtTime(ends, loc.timeZone, lang)} {ml ? 'വരെ' : 'until'}</span> : null}</span>
+  const el = (label: string, value: string, ends?: Date, icon?: IconName, term?: TermKey) => (
+    <div className="kv gloss-kv" key={label}>
+      {term
+        ? <TermLabel term={term} label={label} lang={lang} icon={icon} />
+        : <span className="muted icon-inline">{icon && <Icon name={icon} size={17} />}{label}</span>}
+      <span className="gloss-value">{value}{ends ? <span className="muted small"> · {fmtTime(ends, loc.timeZone, lang)} {ml ? 'വരെ' : 'until'}</span> : null}</span>
     </div>
   );
   return (
     <div className="screen">
       <h1 className="title">{t(lang, 'panchangam')}</h1>
+      <p className="body muted" style={{ margin: '6px 0 0' }}>
+        {ml ? 'ഒരു ദിവസത്തെ അഞ്ച് കാര്യങ്ങൾ — വാരം, തിഥി, നക്ഷത്രം, യോഗം, കരണം. ഓരോന്നിനും അർത്ഥം താഴെ ഉണ്ട്, തൊട്ടാൽ കൂടുതൽ അറിയാം.'
+          : 'Five things about each day — weekday, tithi, nakshatra, yoga, karana. Each is explained below; tap a word for more.'}
+      </p>
       <p className="body muted">
         {new Intl.DateTimeFormat(ml ? 'ml-IN' : 'en-IN',
           { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)}
@@ -265,26 +275,27 @@ export default function PanchangamScreen({ state }: ScreenProps) {
           ))}
       </div>
       <div className="section" style={{ marginTop: 10 }}>
-        {el(t(lang, 'vara'), ml ? p.vara.ml : p.vara.en)}
-        {el(t(lang, 'tithi'), `${ml ? p.tithi.ml : p.tithi.en} (${ml ? p.tithi.pakshaMl : p.tithi.pakshaEn})`, p.tithi.endsAt)}
+        {el(t(lang, 'vara'), ml ? p.vara.ml : p.vara.en, undefined, undefined, 'vara')}
+        {el(t(lang, 'tithi'), `${ml ? p.tithi.ml : p.tithi.en} (${ml ? p.tithi.pakshaMl : p.tithi.pakshaEn})`, p.tithi.endsAt, undefined, 'tithi')}
         {el(t(lang, 'todaysNakshatra'),
           `${ml ? NAKSHATRAS[p.nakshatra.index].ml : NAKSHATRAS[p.nakshatra.index].en} ${ml ? 'പാദം' : 'Pada'} ${p.nakshatra.pada}`,
-          p.nakshatra.endsAt)}
-        {el(t(lang, 'yoga'), p.yoga.ml, p.yoga.endsAt)}
-        {el(t(lang, 'karana'), p.karana.ml, p.karana.endsAt)}
+          p.nakshatra.endsAt, undefined, 'todaysNakshatra')}
+        {el(t(lang, 'yoga'), p.yoga.ml, p.yoga.endsAt, undefined, 'yoga')}
+        {el(t(lang, 'karana'), p.karana.ml, p.karana.endsAt, undefined, 'karana')}
       </div>
       <div className="section">
-        <div className="section-head"><h3 className="h2">{ml ? 'ദിവസ വിശേഷങ്ങൾ' : 'Day details'}</h3></div>
+        <PlainHead title={ml ? 'ദിവസ വിശേഷങ്ങൾ' : 'Day details'}
+          sub={ml ? 'ഉദയാസ്തമയവും പ്രത്യേക സമയങ്ങളും' : 'Sunrise, sunset and the special times of the day'} />
         {el(ml ? 'സൂര്യോദയം' : 'Sunrise', fmtTime(p.sunrise, loc.timeZone, lang), undefined, 'sun')}
         {el(ml ? 'സൂര്യാസ്തമയം' : 'Sunset', fmtTime(p.sunset, loc.timeZone, lang), undefined, 'today')}
         {el(t(lang, 'rahukalam'), p.rahukalam
-          ? `${fmtTime(p.rahukalam[0], loc.timeZone, lang)} – ${fmtTime(p.rahukalam[1], loc.timeZone, lang)}` : '—', undefined, 'rahu')}
+          ? `${fmtTime(p.rahukalam[0], loc.timeZone, lang)} – ${fmtTime(p.rahukalam[1], loc.timeZone, lang)}` : '—', undefined, 'rahu', 'rahukalam')}
         {el(ml ? 'ഗുളികകാലം' : 'Gulikakalam', p.gulikakalam
-          ? `${fmtTime(p.gulikakalam[0], loc.timeZone, lang)} – ${fmtTime(p.gulikakalam[1], loc.timeZone, lang)}` : '—')}
+          ? `${fmtTime(p.gulikakalam[0], loc.timeZone, lang)} – ${fmtTime(p.gulikakalam[1], loc.timeZone, lang)}` : '—', undefined, undefined, 'gulikakalam')}
         {el(ml ? 'യമഗണ്ഡം' : 'Yamagandam', p.yamagandam
-          ? `${fmtTime(p.yamagandam[0], loc.timeZone, lang)} – ${fmtTime(p.yamagandam[1], loc.timeZone, lang)}` : '—')}
-        {el(t(lang, 'moonRashi'), ml ? p.moonRashi.ml : p.moonRashi.en, undefined, 'rashi')}
-        {el(t(lang, 'janmaNakshatra'), ml ? janma.nakshatra.ml : janma.nakshatra.en, undefined, 'nakshatra')}
+          ? `${fmtTime(p.yamagandam[0], loc.timeZone, lang)} – ${fmtTime(p.yamagandam[1], loc.timeZone, lang)}` : '—', undefined, undefined, 'yamagandam')}
+        {el(t(lang, 'moonRashi'), ml ? p.moonRashi.ml : p.moonRashi.en, undefined, 'rashi', 'rashi')}
+        {el(t(lang, 'janmaNakshatra'), ml ? janma.nakshatra.ml : janma.nakshatra.en, undefined, 'nakshatra', 'janmanakshatra')}
       </div>
       <div className="section">
         <div className="section-head"><h3 className="h2">{ml ? 'പ്രധാന ദിവസങ്ങൾ' : 'Important days'}</h3></div>
